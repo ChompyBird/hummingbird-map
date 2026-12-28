@@ -17,7 +17,15 @@ const bird = (y, k) => `<g transform="translate(${+(32 - 34 * k).toFixed(3)} ${+
 const logo = (pin) => svg("7 0 50 64", `<path fill="${pin}" d="${PIN}"/>${bird(25.5, 0.61)}`);
 const tile = (round, k) => svg("0 0 64 64", `<rect width="64" height="64" rx="${round}" fill="${DARK}"/>${bird(32, k)}`);
 
-const small = tile(13, 0.92), app = tile(13, 0.78), square = tile(0, 0.76), maskable = tile(0, 0.62); // phones crop the last two themselves
+// The browser tab icon is the bird alone. White would vanish on a light tab, so it is green, and lighter on dark tabs.
+const TAB = { "#9fcfc2": ["#8fcabb", "#5fae9d"], "#d3ece4": ["#4bab98", "#b5e3d7"], "#fff": ["#1c6b5c", "#62bfae"], "#e0387a": ["#d81b60", "#ff5c98"] };
+const alone = (inside) => svg("4.5 1.25 59 59", inside);
+const paint = (pick) => BIRD.replace(/fill="([^"]+)"/g, (all, color) => pick(color));
+const tab = alone(`<style>${Object.values(TAB).map(([day], i) => `.c${i}{fill:${day}}`).join("")}@media (prefers-color-scheme:dark){${Object.values(TAB).map(([, night], i) => `.c${i}{fill:${night}}`).join("")}}</style>`
+  + paint((color) => `class="c${Object.keys(TAB).indexOf(color)}"`));
+const middle = { "#9fcfc2": "#8fcabb", "#d3ece4": "#5dbba8", "#fff": "#24826f", "#e0387a": "#e0387a" }; // favicon.ico cannot change with the theme
+const small = alone(paint((color) => `fill="${middle[color]}"`));
+const app = tile(13, 0.78), square = tile(0, 0.76), maskable = tile(0, 0.62); // phones crop the last two themselves
 async function png(source, size) {
   const image = new Image();
   image.src = `data:image/svg+xml,${encodeURIComponent(source.replace("<svg ", `<svg width="${size}" height="${size}" `))}`;
@@ -27,7 +35,7 @@ async function png(source, size) {
   return canvas.toDataURL("image/png").split(",")[1];
 }
 const files = {
-  "logo.svg": btoa(logo(DARK)), "logo-dark.svg": btoa(logo(GREEN)), "icon.svg": btoa(small),
+  "logo.svg": btoa(logo(DARK)), "logo-dark.svg": btoa(logo(GREEN)), "icon.svg": btoa(tab),
   "icon-192.png": await png(app, 192), "icon-512.png": await png(app, 512), "icon-maskable.png": await png(maskable, 512), "apple-touch-icon.png": await png(square, 180),
 };
 const ico = [16, 32, 48];
