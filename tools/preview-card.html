@@ -7,14 +7,14 @@
   body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #cfe0e6; font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; color: #17302b; }
   canvas { position: absolute; inset: 0; }
   main { position: absolute; left: 36px; top: 36px; bottom: 36px; width: 404px; box-sizing: border-box; padding: 34px 36px; border-radius: 24px; background: #fbfdfc; box-shadow: 0 6px 30px rgb(23 48 43 / .28); display: flex; flex-direction: column; }
-  svg { width: 118px; height: 118px; margin-left: -8px; }
+  img { width: 94px; height: 120px; }
   h1 { margin: 10px 0 16px; font-size: 52px; line-height: 1.02; letter-spacing: -.03em; font-weight: 700; }
   p { margin: 0; font-size: 29px; line-height: 1.3; }
   small { margin-top: auto; font-size: 17px; color: #55706a; }
 </style>
 <canvas id="map" width="1200" height="630"></canvas>
 <main>
-  <svg viewBox="0 0 64 64"><path id="logo" fill="#b0124f"/></svg>
+  <img src="/logo.svg" alt="">
   <h1>Hummingbird Map</h1>
   <p>See where they are now, and when they reach your town.</p>
   <small>Data: eBird, and eBird via GBIF</small>
@@ -22,7 +22,6 @@
 <script type="module">
   import { loadFeeders, loadLand, overlayPicture } from "/feeders.js";
   const BIRD = "M62 17 L47 23 C45 17 37 16 34 22 C33 24 32.5 26 31.5 28 C27 18 18 9 6 5 C7 18 14 29 26 35 C23 41 18 47 10 55 L17 54 L18 60 C27 55 36 48 41 39 C44 34 47 30 47.5 26 Z";
-  document.getElementById("logo").setAttribute("d", BIRD);
   const [data, land] = await Promise.all([loadFeeders(), loadLand()]);
   const picture = overlayPicture("arrivals", data, land);
   const g = document.getElementById("map").getContext("2d");

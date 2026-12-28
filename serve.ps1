@@ -8,7 +8,7 @@ $public = Join-Path $PSScriptRoot 'public'
 $utf8 = New-Object Text.UTF8Encoding $false
 $types = @{
     '.html' = 'text/html; charset=utf-8'; '.js' = 'text/javascript; charset=utf-8'
-    '.css' = 'text/css; charset=utf-8'; '.json' = 'application/json; charset=utf-8'; '.svg' = 'image/svg+xml'; '.png' = 'image/png'; '.webp' = 'image/webp'
+    '.css' = 'text/css; charset=utf-8'; '.json' = 'application/json; charset=utf-8'; '.svg' = 'image/svg+xml'; '.png' = 'image/png'; '.webp' = 'image/webp'; '.ico' = 'image/x-icon'; '.webmanifest' = 'application/manifest+json'
 }
 function Send-Bytes($response, [int]$status, [string]$type, [byte[]]$bytes) {
     $response.StatusCode = $status

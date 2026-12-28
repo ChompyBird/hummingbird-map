@@ -16,7 +16,11 @@
   { let chosen; try { chosen = localStorage.getItem("theme"); } catch {}
     document.documentElement.dataset.theme = chosen ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); }
 </script>
+<link rel="icon" href="../favicon.ico" sizes="32x32">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Hummingbirds">
+<link rel="manifest" href="../site.webmanifest" crossorigin="use-credentials">
 <link rel="stylesheet" href="../states.css">
 </head>
 <body>

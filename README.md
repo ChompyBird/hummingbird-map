@@ -43,6 +43,7 @@ Nothing needs installing. Without a key the page shows clearly labelled sample d
 | `public/states/` | A page of dates for each state, plus a list. Made from the same dates and county maps as the site, with no recent sightings. Styles and script: `public/states.css`, `public/states.js`. After changing `feeder-dates.json`, `tools/state-pages.html` or the GBIF credit in `public/index.html`, run `tools/make-state-pages.ps1` with the local server on. Each state also has `map.png`, the picture behind "Use this map" |
 | `public/species/` | A page for each of the 14 species reported most in the USA, with a map for every month, plus a list. Made by the same command, from `tools/species-pages.js` and `tools/species-months.json`. Script: `public/species.js`. To redo the monthly data, run `tools/update-species-months.ps1 -Data <second GBIF file>` first |
 | `public/towns.json` | Towns suggested while typing in the place search (GeoNames, CC BY 4.0). Rebuild with `tools/update-towns.ps1` |
+| `public/logo.svg`, `public/logo-dark.svg`, `public/icon*`, `public/favicon.ico`, `public/apple-touch-icon.png` | Logo, browser icon and app icons. Change `tools/icons.html`, then run `tools/make-icons.ps1` with the local server on. `public/site.webmanifest` lets people save the site as an app |
 | `public/preview.png` | Picture shown when a link to the site is shared. Change `tools/preview-card.html`, then run `tools/make-preview.ps1` with the local server on |
 | `tools/set-address.ps1` | Used only when publishing: puts the web address into the search and link-preview tags, and writes `robots.txt` and `sitemap.xml` |
 | `tools/usual-places.txt` | Where and in which months each species normally occurs, from GBIF. The collector uses it to mark unusual sightings. Rebuild with `tools/build-usual-places.ps1 -Americas <second GBIF file>`, then run `collect.ps1 -Remark` |
@@ -83,6 +84,8 @@ September 15, 2026) was read from screenshots. It requires:
 ## Putting it online (prepared, not tried yet)
 
 GitHub runs the collector every hour and sends the finished site to Cloudflare. Visitors only reach Cloudflare.
+Pushing a change to the site publishes it straight away with the sightings already saved, without contacting eBird. If a
+collection is running, the change waits for it to finish. Changes to `.md` files alone do not publish.
 The USA refreshes about every hour, Canada every 6 hours and other countries about every 2 days. GitHub can start a
 scheduled run late or skip one when it is busy, so some US updates will take longer.
 

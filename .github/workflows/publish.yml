@@ -5,6 +5,9 @@ name: Collect and publish
 on:
   schedule:
     - cron: "17 * * * *" # every hour, away from the busy top of the hour
+  push: # a change to the site is published straight away, with the sightings already saved
+    branches: [main]
+    paths-ignore: ["*.md"]
   workflow_dispatch:
     inputs:
       minutes:
@@ -14,13 +17,13 @@ on:
 permissions:
   contents: read
 
-concurrency: # never two collectors at once
-  group: publish
+concurrency: # never two collectors at once. Hourly runs that are switched off must not take a place in the queue.
+  group: ${{ github.event_name == 'schedule' && vars.SCHEDULE != 'on' && 'switched-off' || 'publish' }}
 
 jobs:
   publish:
     # Hourly runs are skipped until the repository variable SCHEDULE is set to "on".
-    if: github.event_name == 'workflow_dispatch' || vars.SCHEDULE == 'on'
+    if: github.event_name != 'schedule' || vars.SCHEDULE == 'on'
     runs-on: windows-latest
     timeout-minutes: 350
     steps:
@@ -33,7 +36,15 @@ jobs:
           key: sightings-${{ github.run_id }}
           restore-keys: sightings-
 
+      # A push must never replace the live site with one that has no sightings.
+      - name: Check there are saved sightings
+        id: saved
+        if: github.event_name == 'push'
+        shell: powershell
+        run: if (-not (Test-Path public/data/index.json)) { throw "No saved sightings yet. Use Run workflow first." }
+
       - name: Collect whatever is due
+        if: github.event_name != 'push'
         shell: powershell
         env:
           EBIRD_API_KEY: ${{ secrets.EBIRD_API_KEY }}
@@ -42,21 +53,21 @@ jobs:
 
       # Even if collecting failed part way, keep and publish what there is.
       - uses: actions/cache/save@v6
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name != 'push' }}
         with:
           path: public/data
           key: sightings-${{ github.run_id }}-${{ github.run_attempt }}
 
       # Search engines and previews of shared links need the full web address.
       - name: Add the web address
-        if: ${{ !cancelled() && vars.SITE_URL }}
+        if: ${{ !cancelled() && steps.saved.outcome != 'failure' && vars.SITE_URL }}
         shell: powershell
         env:
           SITE_URL: ${{ vars.SITE_URL }}
         run: ./tools/set-address.ps1 -Address $env:SITE_URL
 
       - name: Publish to Cloudflare
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.saved.outcome != 'failure' }}
         shell: powershell
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

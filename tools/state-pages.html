@@ -38,7 +38,11 @@ function page({ path, title, description, body, script = "" }) {
   { let chosen; try { chosen = localStorage.getItem("theme"); } catch {}
     document.documentElement.dataset.theme = chosen ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); }
 <\/script>
+<link rel="icon" href="${up}favicon.ico" sizes="32x32">
 <link rel="icon" href="${up}icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${up}apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Hummingbirds">
+<link rel="manifest" href="${up}site.webmanifest" crossorigin="use-credentials">
 <link rel="stylesheet" href="${up}states.css">
 </head>
 <body>

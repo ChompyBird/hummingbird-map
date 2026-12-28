@@ -195,7 +195,9 @@ dialog::backdrop { background: rgb(23 48 43 / .45); }
   background: var(--panel); border-radius: 12px; box-shadow: 0 2px 16px rgb(23 48 43 / .2);
 }
 header { padding: 16px 16px 12px; display: grid; grid-template-columns: 1fr auto auto; align-items: baseline; }
-h1 { margin: 0; font-size: 21px; line-height: 1.2; font-weight: 650; letter-spacing: -.01em; }
+h1 { display: flex; align-items: center; gap: 7px; margin: 0; white-space: nowrap; font-size: 19px; line-height: 1.2; font-weight: 650; letter-spacing: -.01em; }
+h1::before { content: ""; flex: none; width: 25px; height: 32px; background: url(logo.svg) center / contain no-repeat; }
+[data-theme=dark] h1::before { background-image: url(logo-dark.svg); }
 h2 { margin: 0; font-size: 15px; font-weight: 650; flex: 1; }
 #status { grid-column: 1 / -1; margin: 4px 0 0; color: var(--soft); font-variant-numeric: tabular-nums; }
 #share { grid-column: 2 / -1; justify-self: end; margin: -2px 0 -4px; }

@@ -21,7 +21,12 @@
   { let chosen; try { chosen = localStorage.getItem("theme"); } catch {}
     document.documentElement.dataset.theme = chosen ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); }
 </script>
+<link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Hummingbirds">
+<!-- The private preview needs its cookie to read this file. -->
+<link rel="manifest" href="site.webmanifest" crossorigin="use-credentials">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
 <link rel="stylesheet" href="style.css">
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
