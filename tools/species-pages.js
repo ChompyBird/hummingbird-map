@@ -2,6 +2,8 @@
 // The maps show reports of one species as a share of all bird reports (species-months.json), so places with many
 // birdwatchers do not look like places with many hummingbirds.
 import { STATES } from "/counties.js";
+import { COLORS } from "/birds.js";
+import { bird as mini, crumbs, esc, flightArt, framed, hero, invitation, longList } from "/_build/page-parts.js";
 
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const PROVINCES = { AB: "Alberta", BC: "British Columbia", MB: "Manitoba", NB: "New Brunswick", NL: "Newfoundland and Labrador", NS: "Nova Scotia", ON: "Ontario", PE: "Prince Edward Island", QC: "Quebec", SK: "Saskatchewan" };
@@ -9,7 +11,7 @@ const PROVINCES = { AB: "Alberta", BC: "British Columbia", MB: "Manitoba", NB: "
 const LEVELS = [[0.15, [201, 227, 214], "Uncommon"], [1.5, [98, 176, 160], "Regular"], [6, [18, 97, 92], "Common"]];
 
 // Species with more than 10,000 reports in the USA, most reported first: [how to know it, where it goes].
-const ABOUT = {
+export const ABOUT = {
   annhum: ["Males have a rose-pink crown and throat that can look dark in poor light. Females are green above and gray below, often with a small patch of pink on the throat.", "It lives along the Pacific coast and in the Southwest, and many stay all year, even as far north as British Columbia."],
   rthhum: ["Males have a bright red throat that can look black in poor light. Females are green above and white below, with no red.", "It is the only hummingbird that nests across most of the eastern United States. Most spend the winter in Mexico and Central America."],
   bkchum: ["Males have a black throat with a thin purple band under it. Females are green above and pale below, and look much like a female Ruby-throated.", "It spends the summer across much of the West, from Texas to British Columbia, and the winter mostly in western Mexico."],
@@ -68,7 +70,7 @@ function runs(months) {
   return found.join(" and ");
 }
 
-export async function speciesPages({ page, footer, esc, slug, feeders, land, inside, species, photos, birdLinks, json }) {
+export async function speciesPages({ page, footer, slug, feeders, land, inside, species, photos, birdLinks, json }) {
   const data = await json("/_build/species-months.json"), all = table(data.all), files = {}, cards = [];
   const areas = { ...land, ...feeders.outlines };
   // Which state or province each square is in.
@@ -100,7 +102,7 @@ export async function speciesPages({ page, footer, esc, slug, feeders, land, ins
     });
     const rows = Object.entries(where).map(([area, months]) => {
       const [country, part] = area.split("-");
-      return { name: country === "US" ? STATES[part] : PROVINCES[part], state: country === "US" && part in STATES, us: country === "US", months: runs(months) };
+      return { name: country === "US" ? STATES[part] : PROVINCES[part], state: country === "US" && part in STATES, us: country === "US", months: runs(months), strip: months };
     }).filter((row) => row.name && (row.months === "All year" || row.months.includes("–") || row.months.includes(" and "))).sort((a, b) => b.us - a.us || a.name.localeCompare(b.name));
 
     // Species of a few border mountains: half a degree is too coarse to say which state, so they get one line instead.
@@ -158,48 +160,55 @@ export async function speciesPages({ page, footer, esc, slug, feeders, land, ins
     files[`${path}/index.html`] = page({
       path: `${path}/index.html`, script: "species.js", title: `${name} Map: Where and When to See Them`,
       description: `Month-by-month maps of where ${plural} are seen, with the best months in each state and how to recognize one.`,
-      body: (up) => `<nav aria-label="Breadcrumb"><a href="${up}">Hummingbird Map</a> / <a href="${up}species/">Hummingbird species</a> / ${esc(name)}</nav>
-<main>
-<h1>${esc(name)} map: where and when to see them</h1>
-<div class="intro">${photo ? `<figure><img src="${esc(photo[0])}" alt="${esc(name)}" width="320" height="240"><figcaption>Photo: <a href="${esc(photo[1])}" target="_blank" rel="noopener">${esc(photo[2])}, ${esc(photo[3])}</a></figcaption></figure>` : ""}<div>
-<p class="lead">${esc(range)}</p>
+      body: (up) => `<main id="main" style="--c:${COLORS[code]}">
+${hero({
+        trail: crumbs(up, [["Hummingbird species", `${up}species/`], [name]]), title: `${name} map: where and when to see them`,
+        body: `<p class="lead">${esc(range)}</p>
 <p>${esc(looks)}</p>
-<p class="actions"><a class="primary" href="${up}#species=${code}">See recent sightings on the map</a></p>
-<p class="links">${links}</p>
-</div></div>
-
-<h2>Where they are each month</h2>
-<div class="months" role="group" aria-label="Month">${MONTHS.map((month, m) => `<button type="button" data-month="${month.toLowerCase()}" aria-pressed="${m === busiest}" aria-label="${month}">${month.slice(0, 3)}</button>`).join("")}</div>
+<p class="actions"><a class="cta" href="${up}#species=${code}">See recent sightings on the map</a></p>
+<p class="links">Learn more: ${links}</p>`,
+        art: photo ? `<figure class="portrait"><img src="${esc(photo[0])}" alt="${esc(name)}"><figcaption>Photo: <a href="${esc(photo[1])}" target="_blank" rel="noopener">${esc(photo[2])}, ${esc(photo[3])}</a></figcaption></figure>` : "",
+      })}
+<div class="wrap">
+<section class="card lift">
+<h2>Follow them through the year</h2>
+<div class="months" role="group" aria-label="Month"><button id="play" class="play" type="button">Play the year</button>${MONTHS.map((month, m) => `<button type="button" data-month="${month.toLowerCase()}" aria-pressed="${m === busiest}" aria-label="${month}">${month.slice(0, 3)}</button>`).join("")}</div>
 <figure class="month"><figcaption id="month-name" aria-live="polite">${MONTHS[busiest]}</figcaption>${picture(busiest, ' id="month-map"')}</figure>
 <p class="key">${LEVELS.map(([, color, label]) => `<span><i style="background:rgb(${color})"></i>${label}</span>`).join(" ")}</p>
 <p class="soft">Worked out from reports in 2015–2025, as a share of all birds reported there that month. Blank areas can also mean that few people report birds there.</p>
-${local ? `<p><b>Best months in the United States:</b> ${runs(nearHere) === "All year" ? "all year" : runs(nearHere)}.</p>` : `
+</section>
+${local ? `<p class="best"><b>Best months in the United States:</b> ${runs(nearHere) === "All year" ? "all year" : runs(nearHere)}.</p>` : `
 <h2>Best months by state</h2>
 <p>When they are seen regularly in at least part of each state${provinces.length ? " or province" : ""}. Single birds can turn up elsewhere and at other times.</p>
-<table class="all"><thead><tr><th>${provinces.length ? "State or province" : "State"}</th><th>Months</th></tr></thead><tbody>
-${rows.map((r) => `<tr><td>${r.state ? `<a href="${up}states/${slug(r.name)}/">${esc(r.name)}</a>` : esc(r.name)}</td><td>${r.months}</td></tr>`).join("\n")}
-</tbody></table>`}
+${longList(rows.map((r) => [r.name, `<h3>${r.state ? `<a class="whole" href="${up}states/${slug(r.name)}/">${esc(r.name)}</a>` : esc(r.name)}</h3><span class="strip" aria-hidden="true">${r.strip.map((on, m) => `<i${on ? ' class="on"' : ""}>${MONTHS[m][0]}</i>`).join("")}</span><p>${r.months}</p>`]), "your state", provinces.length ? "states and provinces" : "states", "seasons")}`}
 
 <h2>All twelve months</h2>
 <div class="twelve">${MONTHS.map((month, m) => `<figure>${picture(m, ' loading="lazy"')}<figcaption>${month}</figcaption></figure>`).join("")}</div>
 
-<h2>Other hummingbirds</h2>
-<p class="near">${COMMON.filter((c) => c !== code).map((c) => `<a href="../${slug(species.get(c).name)}/">${esc(species.get(c).name)}</a>`).join(" ")}</p>
+<h2>Meet the other hummingbirds</h2>
+<ul class="near">${COMMON.filter((c) => c !== code).map((c) => `<li><a href="../${slug(species.get(c).name)}/">${mini(COLORS[c])}${esc(species.get(c).name)}</a></li>`).join("")}</ul>
+${invitation(`${up}#species=${code}`, `Where are ${plural} right now?`, "The map shows recent sightings, reported by birdwatchers and refreshed through the day.", "See them on the map")}
+</div>
 </main>
 ${footer}`,
     });
-    cards.push({ name, slug: slug(name), photo, range });
+    cards.push({ code, name, slug: slug(name), photo, range });
   }
 
   files["species/index.html"] = page({
     path: "species/index.html", title: "Hummingbird Species Maps: Where and When to See Each One",
     description: `Month-by-month maps for the ${COMMON.length} hummingbirds seen most in the United States, with the best months in each state and how to recognize them.`,
-    body: (up) => `<nav aria-label="Breadcrumb"><a href="${up}">Hummingbird Map</a> / Hummingbird species</nav>
-<main>
-<h1>Hummingbirds of the United States, month by month</h1>
-<p class="lead">Pick a hummingbird to see where it is each month and when it reaches your state. These are the ${COMMON.length} reported most, starting with the most reported.</p>
-<ul class="birds">${cards.map((c) => `<li>${c.photo ? `<img src="${esc(c.photo[0])}" alt="" loading="lazy" width="320" height="240">` : ""}<h2><a href="${c.slug}/">${esc(c.name)}</a></h2><p>${esc(c.range.split(". ")[0].replace(/\.$/, ""))}.</p>${c.photo ? `<p class="credit">Photo: <a href="${esc(c.photo[1])}" target="_blank" rel="noopener">${esc(c.photo[2])}, ${esc(c.photo[3])}</a></p>` : ""}</li>`).join("")}</ul>
-<p class="actions"><a class="primary" href="${up}">See recent sightings on the map</a> <a href="${up}states/">Arrival dates by state</a></p>
+    body: (up) => `<main id="main">
+${hero({
+      trail: crumbs(up, [["Hummingbird species"]]), title: "Hummingbirds of the United States, month by month",
+      body: `<p class="lead">Meet the ${COMMON.length} hummingbirds reported most. Pick one to follow it through the year and see when it reaches your state.</p>
+<p class="actions"><a class="cta" href="${up}">See recent sightings on the map</a><a href="${up}states/">Arrival dates by state</a></p>`,
+      art: flightArt(COMMON),
+    })}
+<div class="wrap">
+<ul class="birds big lift">${cards.map((c) => `<li style="--c:${COLORS[c.code]}">${framed(c.code, c.photo, "")}<h2>${mini(COLORS[c.code])}<a class="whole" href="${c.slug}/">${esc(c.name)}</a></h2><p>${esc(c.range.split(". ")[0].replace(/\.$/, ""))}.</p>${c.photo ? `<p class="credit">Photo: <a href="${esc(c.photo[1])}" target="_blank" rel="noopener">${esc(c.photo[2])}, ${esc(c.photo[3])}</a></p>` : ""}</li>`).join("")}</ul>
+${invitation(up, "Which ones are near you?", "The map shows recent hummingbird sightings, reported by birdwatchers and refreshed through the day.", "See the sightings map")}
+</div>
 </main>
 ${footer}`,
   });

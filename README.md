@@ -26,7 +26,7 @@ Nothing needs installing. Without a key the page shows clearly labelled sample d
 | `public/feeders.js`, `public/states.json` | Feeder advice, and the feeder and first-arrival overlays. Outlines: Natural Earth (public domain), with the rest of the Americas in `public/americas.json` |
 | `public/counties.js`, `public/counties/` | The county maps by state. They read their dates from `feeder-dates.json`, so they update with it. Outlines: Natural Earth (public domain) |
 | `public/feeder-dates.json` | First and average arrival dates on a half-degree grid, return and departure dates for southern South America, and where feeders can stay up all year. All from GBIF, with no hand-set dates. To redo it once a year: submit `tools/gbif-request.sql` and `tools/gbif-request-americas.sql` at gbif.org (free account), then run `tools/build-feeder-dates.ps1 -Counts <first file> -Americas <second file> -Check`, which prints the dates beside published ones. Then update the download date and both DOIs in the credit in `public/index.html`: GBIF requires it |
-| `public/birds.js`, `public/photos.json` | Species photos with credits (Wikimedia Commons) and links; rebuild with `tools/update-photos.ps1` |
+| `public/birds.js`, `public/photos.json` | Species colors, photos with credits (Wikimedia Commons), how each photo is cropped so the whole bird shows (`FRAMING`), and links; rebuild with `tools/update-photos.ps1` |
 | `public/places.js` | Place search (Nominatim: one lookup per search, never while typing) |
 | `public/basemap.js` | Plain, Streets, Terrain and Aerial backgrounds. Plain has a dark version, used in dark mode. Aerial (EOX) is free for non-commercial sites only |
 | `serve.ps1` | Local server; also runs the collector |
@@ -40,14 +40,15 @@ Nothing needs installing. Without a key the page shows clearly labelled sample d
 | `public/hummingbirds.json` | All eBird hummingbird species; rebuild with `tools/update-species.ps1` |
 | `public/thin.js` | Groups overlapping birds |
 | `public/visitors.js` | Turns nearby reports of an unusual bird (within 25 km) into one sighting |
-| `public/states/` | A page of dates for each state, plus a list. Made from the same dates and county maps as the site, with no recent sightings. Styles and script: `public/states.css`, `public/states.js`. After changing `feeder-dates.json`, `tools/state-pages.html` or the GBIF credit in `public/index.html`, run `tools/make-state-pages.ps1` with the local server on. Each state also has `map.png`, the picture behind "Use this map" |
+| `public/states/` | A page of dates for each state, plus a list. Made from the same dates and county maps as the site, with no recent sightings. Styles and scripts: `public/states.css`, `public/states.js`, and `public/pages.js` (town search and long lists, shared with the species pages). The header, banners and pictures both kinds of page share are in `tools/page-parts.js`. After changing `feeder-dates.json`, `photos.json`, any of these files in `tools/` or the GBIF credit in `public/index.html`, run `tools/make-state-pages.ps1` with the local server on. Each state also has `map.png`, the picture behind "Use this map" |
 | `public/species/` | A page for each of the 14 species reported most in the USA, with a map for every month, plus a list. Made by the same command, from `tools/species-pages.js` and `tools/species-months.json`. Script: `public/species.js`. To redo the monthly data, run `tools/update-species-months.ps1 -Data <second GBIF file>` first |
+| `public/areas.json` | Extents of states, provinces and US counties, so a search shows all of one. Rebuild with `tools/update-areas.ps1` |
 | `public/towns.json` | Towns suggested while typing in the place search (GeoNames, CC BY 4.0). Rebuild with `tools/update-towns.ps1` |
 | `public/logo.svg`, `public/logo-dark.svg`, `public/icon*`, `public/favicon.ico`, `public/apple-touch-icon.png` | Logo, browser icon and app icons. Change `tools/icons.html`, then run `tools/make-icons.ps1` with the local server on. `public/site.webmanifest` lets people save the site as an app |
 | `public/preview.png` | Picture shown when a link to the site is shared. Change `tools/preview-card.html`, then run `tools/make-preview.ps1` with the local server on |
 | `tools/set-address.ps1` | Used only when publishing: puts the web address into the search and link-preview tags, and writes `robots.txt` and `sitemap.xml` |
 | `tools/usual-places.txt` | Where and in which months each species normally occurs, from GBIF. The collector uses it to mark unusual sightings. Rebuild with `tools/build-usual-places.ps1 -Americas <second GBIF file>`, then run `collect.ps1 -Remark` |
-| `public/app.js` | The page itself; species colors are in `COLORS` |
+| `public/app.js` | The page itself |
 
 ## How eBird is used
 

@@ -51,6 +51,9 @@ for ($i = 0; $i -lt $list.Count; $i += 50) {
     }
 }
 
+# Chosen by hand: Wikipedia's photo cuts off the tail.
+$fileOf['coshum'] = 'Costas_Hummingbird_male_RWD.jpg'
+
 # Photo -> address, author and licence, from Commons.
 $info = @{}
 $files = @($fileOf.Values | Sort-Object -Unique)

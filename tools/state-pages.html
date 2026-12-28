@@ -8,11 +8,11 @@
 <script type="module">
 import { STATES, countyDates, countyMap, day, describe, hint, loadCounties, shortDates, span, zones } from "/counties.js";
 import { inside, loadFeeders, loadLand, stateFacts } from "/feeders.js";
-import { birdLinks } from "/birds.js";
-import { COMMON, speciesPages } from "/_build/species-pages.js";
+import { birdLinks, COLORS } from "/birds.js";
+import { bird, crumbs, esc, flightArt, framed, hero, ICONS, invitation, longList, shape, stateArt, top, townSearch } from "/_build/page-parts.js";
+import { ABOUT, COMMON, speciesPages } from "/_build/species-pages.js";
 
 const json = (file) => fetch(file).then((res) => { if (!res.ok) throw new Error(file); return res.json(); });
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const list = (items) => items.length < 2 ? items.join("") : items.length === 2 ? items.join(" and ") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 const slug = (name) => name.toLowerCase().replace(/'/g, "").replace(/ /g, "-");
 const between = (a, b) => a === b ? `around ${day(a)}` : `between ${day(a)} and ${day(b)}`;
@@ -46,7 +46,9 @@ function page({ path, title, description, body, script = "" }) {
 <link rel="stylesheet" href="${up}states.css">
 </head>
 <body>
+${top(up)}
 ${body(up)}
+<script src="${up}pages.js" defer><\/script>
 ${script ? `<script src="${up}${script}" defer><\/script>\n` : ""}</body>
 </html>
 `;
@@ -57,13 +59,13 @@ const species = new Map(birds.map((b) => [b.code, b]));
 // The credit GBIF asks for, word for word as on the main page.
 const credit = [...new DOMParser().parseFromString(home, "text/html").querySelectorAll("footer details p")].find((p) => p.innerHTML.includes("aomfnb")).innerHTML;
 
-const footer = `<footer>
+const footer = `<footer><div class="wrap">
   <p>Dates worked out from eBird data on <a href="https://doi.org/10.15468/aomfnb" target="_blank" rel="noopener">GBIF</a>.</p>
   <details><summary>Where these dates come from</summary>
   <p>${credit}</p>
   <p>This site is not affiliated with or endorsed by eBird or the Cornell Lab of Ornithology. County outlines: Natural Earth.</p>
   </details>
-</footer>`;
+</div></footer>`;
 
 // The map as a picture with its title, dates and credit, for other people to use.
 async function countyPicture(map, groups, name) {
@@ -132,6 +134,12 @@ for (const code of Object.keys(STATES)) for (const ring of feeders.outlines[`US-
 });
 for (const own of Object.values(cells)) for (const a of own) for (const b of own) if (a !== b) (touching[a] ??= {})[b] = (touching[a][b] ?? 0) + 1;
 
+// Where the feeder season falls in the year, as shares of its length.
+const share = (d) => `${((d / 366) * 100).toFixed(1)}%`;
+const yearBar = (label, first, last, down) => `<div class="year"><div class="bar" role="img" aria-label="${esc(label)}">${first
+  ? `<i class="soon" style="left:${share(first)};right:${share(366 - last)}"></i><i class="full" style="left:${share(last)};right:${share(366 - down)}"></i>` : '<i class="full" style="left:0;right:0"></i>'}<i id="today" class="today" hidden><span>Today</span></i></div>
+<ol aria-hidden="true">${[..."JFMAMJJASOND"].map((m) => `<li>${m}</li>`).join("")}</ol></div>`;
+
 const files = {}, overview = [];
 for (const [code, name] of Object.entries(STATES)) {
   const place = code === "DC" ? "the District of Columbia" : name, short = code === "DC" ? "Washington, DC" : name;
@@ -143,6 +151,7 @@ for (const [code, name] of Object.entries(STATES)) {
   const out = dated.length ? range(dated, "out") : null, usual = dated.length ? range(dated, "usual") : null;
   const some = (n) => `${n} of ${counties.length} ${kind[1]}`;
 
+  const allYear = !dated.length ? place : always.length > counties.length / 2 ? `most of ${place}` : `${some(always.length)} in ${place}`; // where feeders can stay up
   // The answer, in a sentence or two.
   const lead = [];
   if (!dated.length) lead.push(`Hummingbirds are around all year in ${place}, so you can keep a feeder up in every season.`);
@@ -176,16 +185,19 @@ for (const [code, name] of Object.entries(STATES)) {
   const inOrder = groups.flatMap((g) => g.counties);
   map.querySelectorAll("path").forEach((path, i) => {
     path.append(Object.assign(document.createElementNS("http://www.w3.org/2000/svg", "title"), { textContent: describe(inOrder[i]) }));
+    const xs = inOrder[i].rings.flat().map((p) => p[0]), ys = inOrder[i].rings.flat().map((p) => p[1]);
+    path.setAttribute("data-at", `${((Math.min(...ys) + Math.max(...ys)) / 2).toFixed(2)}/${((Math.min(...xs) + Math.max(...xs)) / 2).toFixed(2)}`); // for the link to the map
   });
+  const colorOf = new Map(groups.flatMap((g) => g.counties.map((c) => [c, g.color])));
   const box = inOrder.filter((c) => c.known || c.yearRound).flatMap((c) => c.rings.flat());
   const [w, e] = [Math.min(...box.map((p) => p[0])), Math.max(...box.map((p) => p[0]))], [s, n] = [Math.min(...box.map((p) => p[1])), Math.max(...box.map((p) => p[1]))];
   const zoom = Math.max(3, Math.min(9, Math.log2(360 / Math.max(e - w, (n - s) * 1.6)) + 0.3)).toFixed(1);
   const view = `#map=${zoom}/${((s + n) / 2).toFixed(2)}/${((w + e) / 2).toFixed(2)}`;
 
-  const birdList = (codes) => `<ul class="birds">${codes.map((c) => {
-    const bird = species.get(c), photo = photos[c];
-    const links = birdLinks(bird).map(([text, url]) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>`).join(" ");
-    return `<li>${photo ? `<img src="${esc(photo[0])}" alt="${esc(bird.name)}" loading="lazy" width="320" height="240">` : ""}<h3>${COMMON.includes(c) ? `<a href="../../species/${slug(bird.name)}/">${esc(bird.name)}</a>` : esc(bird.name)}</h3><p class="links">${links}</p>${photo ? `<p class="credit">Photo: <a href="${esc(photo[1])}" target="_blank" rel="noopener">${esc(photo[2])}, ${esc(photo[3])}</a></p>` : ""}</li>`;
+  const birdList = (codes, also) => `<ul class="birds told">${[...codes, ...also].map((c) => {
+    const { name } = species.get(c), photo = photos[c];
+    const links = birdLinks(species.get(c)).map(([text, url]) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>`).join(" ");
+    return `<li style="--c:${COLORS[c]}">${framed(c, photo, name)}<h3>${bird(COLORS[c])}${COMMON.includes(c) ? `<a class="whole" href="../../species/${slug(name)}/">${esc(name)}</a>` : esc(name)}</h3>${also.includes(c) ? '<p class="tag">Also seen at some time of year</p>' : ""}<p>${esc(ABOUT[c][0])}</p><p class="links">${links}</p>${photo ? `<p class="credit">Photo: <a href="${esc(photo[1])}" target="_blank" rel="noopener">${esc(photo[2])}, ${esc(photo[3])}</a></p>` : ""}</li>`;
   }).join("")}</ul>`;
 
   const picture = one ? null : await countyPicture(map, groups, name);
@@ -201,41 +213,49 @@ for (const [code, name] of Object.entries(STATES)) {
 
   files[`states/${slug(name)}/index.html`] = page({
     path: `states/${slug(name)}/index.html`, title, description, script: "states.js",
-    body: (up) => `<nav aria-label="Breadcrumb"><a href="${up}">Hummingbird Map</a> / <a href="${up}states/">Dates by state</a> / ${esc(name)}</nav>
-<main>
-<h1>${esc(question)}</h1>
-<p class="lead">${esc(lead.join(" "))}</p>
-<dl>${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
-<p class="actions"><a class="primary" href="${up}${view}&amp;arrivals=1&amp;find=1">Search your town for exact dates</a> <a href="${up}${view}">See recent sightings on the map</a></p>
+    body: (up) => `<main id="main">
+${hero({
+    trail: crumbs(up, [["Dates by state", `${up}states/`], [name]]), title: question,
+    body: `<p class="lead">${esc(lead.join(" "))}</p>
+${dated.length && !mostly ? `<p id="count" class="count" data-out="${out[0]}" data-last="${usual[1]}" data-down="${facts.down}" data-name="${esc(place)}" hidden></p>\n` : ""}${townSearch(up, name)}
+<p class="or"><a href="${up}${view}">Or see recent sightings in ${esc(place)} on the map</a></p>`,
+    art: stateArt(feeders.outlines[`US-${code}`], [...facts.usual, ...facts.also]),
+  })}
+<div class="wrap">
+<dl class="facts">${rows.map(([k, v], i) => `<div><dt>${[ICONS.feeder, ICONS.bird, ICONS.moon][always.length ? [0, 0, 1, 2][i] : i]}${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+${dated.length && !mostly ? yearBar(`Feeder season in ${place}: from ${span(...out)} to ${facts.takeDown}`, out[0], out[1] + 1, facts.down) : yearBar(`Feeders can stay up all year in ${allYear}`)}
+<p class="soft under">${dated.length && !mostly ? "Feeder season through the year. " : `Feeders can stay up all year in ${esc(allYear)}. `}Dates can vary by a week or two depending on weather.</p>
 ${one ? "" : `
+<section class="card">
 <h2>${esc(name)} hummingbird map by ${kind[0]}</h2>
 <div class="map">${new XMLSerializer().serializeToString(map).replace(/ xmlns="http:\/\/www.w3.org\/2000\/svg"/g, "")}</div>
 ${map.numbered.length ? `<p class="numbered">${map.numbered.map((text) => `<span>${esc(text)}</span>`).join(" ")}</p>` : ""}
-<p id="county" class="county" aria-hidden="true">Point at or tap a ${kind[0]} for its dates.</p>
+<div class="picked"><p id="county" class="county" aria-live="polite">Point at or tap a ${kind[0]} for its dates.</p>
 <p id="hint" class="soft hint" aria-hidden="true" data-start="${hint(false, kind[0])}">${hint(false, kind[0])}</p>
+<a id="county-link" class="cta" href="${up}${view}" data-map="${up}" hidden>See recent sightings around here</a></div>
 <table class="zones"><thead><tr><th>Put feeders out by</th><th>Average first arrival</th></tr></thead><tbody>${groups.map((g) => `<tr><td><span class="swatch" style="background:${g.color}"></span>${esc(g.label)}</td><td>${esc(g.usual)}</td></tr>`).join("")}</tbody></table>
 <p class="use-map"><button id="use-map" type="button">Use this map</button></p>
-${order}`}
-<p class="soft">Dates can vary by a week or two depending on weather.</p>
+</section>
 
-<h2>Looking after your feeder</h2>
-<ul>
-${dated.length ? `<li>Have it up by the date for your ${one ? "area" : kind[0]}. The first birds come through ahead of the average.</li>\n` : ""}<li>Mix one part plain white sugar with four parts water. Leave out dye, honey and sweeteners.</li>
-<li>Clean it and change the mix every few days, and more often in hot weather.</li>
-${dated.length ? `<li>${always.length ? "Where they do not stay all year, take" : "Take"} it down around ${esc(facts.takeDown)}, or once you have seen none for two weeks. Leaving it up does not stop them from migrating.</li>` : "<li>Keep it from freezing on cold nights, when birds need it most.</li>"}
-</ul>
+<h2>Dates for every ${kind[0]} in ${esc(name)}</h2>
+${order}
+<p class="soft">Press a ${kind[0]} to find it on the map above.</p>
+${longList(counties.map((c) => { const [a, b] = shortDates(c); return [c.name, `<button type="button" data-county="${inOrder.indexOf(c)}" aria-pressed="false" style="--c:${colorOf.get(c)}"><b>${esc(c.name)}</b>${b ? `<span>Feeders out by <em>${esc(a)}</em></span><span>First arrival <em>${esc(b)}</em></span>` : `<span>${c.yearRound ? "Feeders up all year" : esc(a)}</span>`}</button>`]; }), `your ${kind[0]}`, kind[1], "counties")}`}
 
 <h2>Which hummingbirds to expect in ${esc(place)}</h2>
-${birdList(facts.usual)}
-${facts.also.length ? `<h3 class="also">Also seen at some time of year</h3>\n${birdList(facts.also)}` : ""}
-${one ? "" : `
-<h2>Dates for every ${kind[0]} in ${esc(name)}</h2>
-<table class="all"><thead><tr><th>${kind[0][0].toUpperCase()}${kind[0].slice(1)}</th><th>Feeders out by</th><th>Average first arrival</th></tr></thead><tbody>
-${counties.map((c) => { const [a, b] = shortDates(c); return `<tr><td>${esc(c.name)}</td><td>${esc(a)}</td><td>${esc(b || (c.yearRound ? "All year" : ""))}</td></tr>`; }).join("\n")}
-</tbody></table>`}
+${birdList(facts.usual, facts.also)}
+
+<h2>Looking after your feeder</h2>
+<ul class="care">
+${dated.length ? `<li><b>Be early</b>Have it up by the date for your ${one ? "area" : kind[0]}. The first birds come through ahead of the average.</li>\n` : ""}<li><b>Mix it simply</b><span class="mix" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Mix one part plain white sugar with four parts water. Leave out dye, honey and sweeteners.</li>
+<li><b>Keep it fresh</b>Clean it and change the mix every few days, and more often in hot weather.</li>
+${dated.length ? `<li><b>No rush in fall</b>${always.length ? "Where they do not stay all year, take" : "Take"} it down around ${esc(facts.takeDown)}, or once you have seen none for two weeks. Leaving it up does not stop them from migrating.</li>` : "<li><b>Mind the cold</b>Keep it from freezing on cold nights, when birds need it most.</li>"}
+</ul>
 ${near.length ? `
 <h2>Nearby states</h2>
-<p class="near">${near.map((c) => `<a href="../${slug(STATES[c])}/">${esc(STATES[c])}</a>`).join(" ")}</p>` : ""}
+<ul class="near">${near.map((c) => `<li><a href="../${slug(STATES[c])}/"><svg viewBox="0 0 60 44" aria-hidden="true"><path d="${shape(feeders.outlines[`US-${c}`], 60, 44)}"/></svg>${esc(STATES[c])}</a></li>`).join("")}</ul>` : ""}
+${invitation(`${up}${view}`, `Who has been spotted in ${place}?`, "The map shows recent hummingbird sightings, reported by birdwatchers and refreshed through the day.", "See the sightings map")}
+</div>
 </main>
 ${footer}${one ? "" : `
 <dialog id="use" aria-labelledby="use-title">
@@ -249,31 +269,66 @@ ${footer}${one ? "" : `
 </dialog>`}`,
   });
   const both = always.length && dated.length;
+  const mean = (list, key) => Math.round(list.reduce((sum, c) => sum + c[key], 0) / list.length);
   overview.push({
-    name, slug: slug(name),
+    name, slug: slug(name), code, rings: feeders.outlines[`US-${code}`],
+    average: { name, yearRound: !dated.length || mostly, known: true, out: dated.length ? mean(dated, "out") : 0, usual: dated.length ? mean(dated, "usual") : 0 },
     out: !dated.length || mostly ? "Up all year" : span(...out), usual: !dated.length || mostly ? "Here all year" : span(...usual),
     note: !both ? "" : mostly ? `in ${some(always.length)}. Elsewhere ${span(...out)}` : `Up all year in ${some(always.length)}`,
     also: both && mostly ? `Elsewhere ${span(...usual)}` : "",
   });
 }
 
+// The whole country, each state in the color of its average date and linked to its page. Alaska and Washington, DC are too far
+// or too small to draw here, and are in the list below.
+const coarse = (rings) => rings.map((ring) => ring.map((p) => p.map((v) => Math.round(v / 0.08) * 0.08)).filter(([x, y], i, all) => !i || x !== all[i - 1][0] || y !== all[i - 1][1])).filter((ring) => ring.length > 3);
+const drawn = overview.filter((o) => o.code !== "AK" && o.code !== "DC").map((o) => ({ ...o.average, rings: coarse(o.rings), page: `${o.slug}/` }));
+const bands = zones(drawn), country = countyMap(bands, null, () => {});
+country.removeAttribute("role");
+bands.flatMap((g) => g.counties).map((state, i) => [state, country.querySelectorAll("path")[i]]).forEach(([state, path]) => {
+  const link = document.createElementNS("http://www.w3.org/2000/svg", "a");
+  link.setAttribute("href", state.page);
+  link.setAttribute("tabindex", "-1");
+  path.replaceWith(link);
+  path.append(Object.assign(document.createElementNS("http://www.w3.org/2000/svg", "title"), { textContent: state.yearRound ? `${state.name}: some hummingbirds stay all year` : `${state.name}: feeders out by ${day(state.out)} on average` }));
+  link.append(path);
+});
+const bandOf = new Map(bands.flatMap((g) => g.counties.map((c) => [c.name, g.color])));
+
 files["states/index.html"] = page({
   path: "states/index.html", title: "When Do Hummingbirds Arrive? Dates for Every State",
   description: "When the first hummingbirds arrive in each state on average, and when to put your feeders out. With maps and dates for every county.",
-  body: (up) => `<nav aria-label="Breadcrumb"><a href="${up}">Hummingbird Map</a> / Dates by state</nav>
-<main>
-<h1>When do hummingbirds arrive in each state?</h1>
-<p class="lead">Pick your state for a map and dates for every county. The ranges below run from its earliest county to its latest.</p>
-<p class="actions"><a class="primary" href="${up}#find=1">Search your town for exact dates</a></p>
-<p class="soft">Dates can vary by a week or two depending on weather. Hawaii has no wild hummingbirds.</p>
-<table class="all"><thead><tr><th>State</th><th>Put feeders out by</th><th>Average first arrival</th></tr></thead><tbody>
-${overview.map((o) => `<tr><td><a href="${o.slug}/">${esc(o.name)}</a></td><td>${esc(o.out)}${o.note ? `<small>${esc(o.note)}</small>` : ""}</td><td>${esc(o.usual)}${o.also ? `<small>${esc(o.also)}</small>` : ""}</td></tr>`).join("\n")}
-</tbody></table>
+  body: (up) => `<main id="main">
+${hero({
+    trail: crumbs(up, [["Dates by state"]]), title: "When do hummingbirds arrive in each state?",
+    body: `<p class="lead">Every spring they sweep north across the country. Pick your state to see when they reach you, county by county.</p>
+${townSearch(up)}
+<p class="or"><a href="${up}">Or see recent sightings on the map</a></p>`,
+    art: flightArt(COMMON),
+  })}
+<div class="wrap">
+<section class="card lift">
+<h2>Follow them north</h2>
+<p class="soft">Press a state to open its page. Colors show when to put feeders out, averaged across the state.</p>
+<div class="map country" aria-hidden="true">${new XMLSerializer().serializeToString(country).replace(/ xmlns="http:\/\/www.w3.org\/2000\/svg"/g, "")}</div>
+${country.numbered.length ? `<p class="numbered">${country.numbered.map((text) => `<span>${esc(text)}</span>`).join(" ")}</p>` : ""}
+<p class="key">${bands.map((g) => `<span><i style="background:${g.color}"></i>${esc(g.label)}</span>`).join(" ")}</p>
+</section>
+
+<h2>Find your state</h2>
+<p class="soft">Ranges run from a state's earliest county to its latest. Dates can vary by a week or two depending on weather. Hawaii has no wild hummingbirds.</p>
+<div class="long"><div class="find"><label for="find-state">Find your state</label><input id="find-state" type="search" placeholder="Start typing a name" autocomplete="off"><span class="said" role="status"></span></div>
+<ul class="states">
+${overview.map((o) => `<li data-name="${esc(o.name)}" style="--c:${bandOf.get(o.name) ?? (o.average.yearRound ? "#f0b429" : bandOf.get({ DC: "Maryland" }[o.code]) ?? "#62bfae")}"><svg viewBox="0 0 72 54" aria-hidden="true"><path d="${shape(o.rings, 72, 54)}"/></svg><div><h3><a class="whole" href="${o.slug}/">${esc(o.name)}</a></h3>
+<p><b>Feeders</b> ${esc(o.out)}${o.note ? `<small>${esc(o.note)}</small>` : ""}</p><p><b>First arrival</b> ${esc(o.usual)}${o.also ? `<small>${esc(o.also)}</small>` : ""}</p></div></li>`).join("\n")}
+</ul></div>
+${invitation(up, "Who has been spotted near you?", "The map shows recent hummingbird sightings, reported by birdwatchers and refreshed through the day.", "See the sightings map")}
+</div>
 </main>
 ${footer}`,
 });
 
-Object.assign(files, await speciesPages({ page, footer, esc, slug, feeders, land: await loadLand(), inside, species, photos, birdLinks, json }));
+Object.assign(files, await speciesPages({ page, footer, slug, feeders, land: await loadLand(), inside, species, photos, birdLinks, json }));
 
 // Handed over compressed, because it is a lot of text.
 const packed = await new Response(new Blob([JSON.stringify(files)]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();

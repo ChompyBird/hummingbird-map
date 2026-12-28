@@ -123,9 +123,16 @@ export async function loadStyle(kind, dark = false) {
     if (layer.id === "boundary_2") {
       layers.push({
         id: "state_borders", type: "line", source: layer.source, "source-layer": "boundary", minzoom: 2.5,
-        filter: ["all", ["==", ["get", "admin_level"], 4], ["!=", ["get", "maritime"], 1]],
+        // Level 3 is a group of states, such as Brazil's five regions. A state border that is also a region border
+        // carries only that level, so leaving it out breaks the line.
+        filter: ["all", ["match", ["get", "admin_level"], [3, 4], true, false], ["!=", ["get", "maritime"], 1]],
         layout: { "line-join": "round" },
         paint: { "line-color": line.state, "line-width": ["interpolate", ["linear"], ["zoom"], 2.5, 0.6, 5, 1.1, 9, 1.8] },
+      }, {
+        // Disputed stretches of a country's border are kept apart in the data. Dashed, so the border has no gaps.
+        id: "disputed_borders", type: "line", source: layer.source, "source-layer": "boundary",
+        filter: ["all", ["==", ["get", "admin_level"], 2], ["==", ["get", "disputed"], 1], ["!=", ["get", "maritime"], 1]],
+        paint: { "line-color": line.country, "line-dasharray": [3, 2], "line-width": ["interpolate", ["linear"], ["zoom"], 2, 0.8, 6, 1.6, 10, 2.4] },
       });
       layer.paint = { ...layer.paint, "line-color": line.country, "line-width": ["interpolate", ["linear"], ["zoom"], 2, 0.8, 6, 1.6, 10, 2.4] };
     }

@@ -177,7 +177,7 @@ export function usualSpecies(feeders, place) {
 // For the state pages: when feeders usually come down, and the species to expect.
 export const stateFacts = (code) => {
   const [down, usual] = AREAS[`US-${code}`];
-  return { takeDown: near(new Date(2027, 0, dayOfYear(down))), usual: usual.split(" "), also: ALSO[`US-${code}`]?.split(" ") ?? [] };
+  return { down: dayOfYear(down), takeDown: near(new Date(2027, 0, dayOfYear(down))), usual: usual.split(" "), also: ALSO[`US-${code}`]?.split(" ") ?? [] };
 };
 
 // Advice for one place, or null where there are no dates.

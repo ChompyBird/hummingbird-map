@@ -50,18 +50,23 @@
 
 <div id="finder">
   <form id="finder-form" role="search">
-    <input id="place" type="search" placeholder="Your town or any place" aria-label="Search your town or any place" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list" enterkeyhint="search">
-    <button type="submit">Search</button>
-    <button id="near-me" type="button">Near me</button>
+    <input id="place" type="search" placeholder="Country, state, town or address" aria-label="Search any country, state, county, town or address" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list" enterkeyhint="search">
+    <button class="go" type="submit" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg></button>
+    <button id="near-me" type="button" aria-label="Near me" title="Use my location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span>Near me</span></button>
   </form>
   <ul id="suggestions" role="listbox" aria-label="Suggested places" hidden></ul>
+  <button id="place-reopen" type="button" hidden>About <span></span></button>
   <div id="place-result" aria-live="polite" hidden></div>
+  <button id="more-below" type="button" aria-label="Scroll down for more" title="More below" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
 </div>
 <div id="layers">
-  <div id="bases" role="radiogroup" aria-label="Map background"></div>
-  <div id="overlays">
-    <label><input id="feeders-on" type="checkbox"> Feeder dates</label>
-    <label><input id="arrivals-on" type="checkbox"> First arrivals</label>
+  <button id="layers-toggle" type="button" aria-label="Map layers" title="Map layers" aria-expanded="false" aria-controls="layers-body"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"/></svg></button>
+  <div id="layers-body">
+    <div id="bases" role="radiogroup" aria-label="Map background"></div>
+    <div id="overlays">
+      <label><input id="feeders-on" type="checkbox"> Feeder dates</label>
+      <label><input id="arrivals-on" type="checkbox"> First arrivals</label>
+    </div>
   </div>
 </div>
 <div id="feeder-key" hidden></div>
@@ -89,27 +94,24 @@
       <label><input type="radio" name="days" value="30"><span>30 days</span></label>
     </fieldset>
 
-    <input id="country-search" type="search" placeholder="Find a country" aria-label="Find a country" autocomplete="off">
+    <button id="open-list" type="button">List sightings in view</button>
+
     <details id="places">
       <summary>Countries <span id="places-summary"></span></summary>
-      <button id="all-countries" type="button">All countries</button>
-      <button id="usa-only" type="button">USA only</button>
+      <input id="country-search" type="search" placeholder="Find a country" aria-label="Find a country" autocomplete="off">
+      <div class="pair"><button id="all-countries" type="button">All countries</button><button id="usa-only" type="button">USA only</button></div>
       <div id="regions"></div>
       <p id="no-country" hidden>No country matches. The list covers only places with hummingbirds.</p>
     </details>
 
-    <section aria-labelledby="legend-title">
-      <div class="row-head">
-        <h2 id="legend-title">Species in view</h2>
-        <button id="show-all" type="button">Show all</button>
-        <button id="hide-all" type="button">Hide all</button>
-      </div>
+    <details id="species" open>
+      <summary><h2 id="legend-title">Species in view</h2></summary>
+      <div class="pair"><button id="show-all" type="button">Show all</button><button id="hide-all" type="button">Hide all</button></div>
       <input id="search" type="search" placeholder="Find a species" aria-label="Find a species">
       <p id="visitor-key" hidden><span></span>Circled birds are outside their usual area or season. Nearby reports of one are shown as a single bird.</p>
-      <button id="open-list" type="button">List sightings in view</button>
       <ul id="legend"></ul>
       <p id="empty" hidden></p>
-    </section>
+    </details>
 
     <footer>
       <p>Sightings from <a href="https://ebird.org" target="_blank" rel="noopener">eBird.org</a>. Feeder and arrival dates worked out from eBird data on <a href="https://doi.org/10.15468/dl.7j42hk" target="_blank" rel="noopener">GBIF</a>.</p>
@@ -120,7 +122,7 @@
         <summary>About this data and your privacy</summary>
         <p>Sightings from <a href="https://ebird.org" target="_blank" rel="noopener">eBird.org</a>, a project of the Cornell Lab of Ornithology. This site is not affiliated with or endorsed by either. The sightings are for non-commercial use only, under the <a href="https://www.birds.cornell.edu/home/ebird-data-access-terms-of-use" target="_blank" rel="noopener">eBird Data Access Terms of Use</a>.</p>
         <p>Nearby sightings of one species share an icon, larger for more sightings; zoom in to separate them. Each location shows its latest sighting. What counts as unusual is our own calculation from the same past sightings as the feeder dates. Personal locations are shown only approximately. Hatched land has no wild hummingbirds.</p>
-        <p>Town suggestions: <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), shortened.</p>
+        <p>State and county extents: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a>. Town suggestions: <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), shortened.</p>
       <p>Feeder dates are our own calculation from the <a href="https://doi.org/10.15468/aomfnb" target="_blank" rel="noopener">eBird Observation Dataset</a>, Cornell Lab of Ornithology (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), downloaded from GBIF: GBIF.org (28 December 2026) GBIF Occurrence Download <a href="https://doi.org/10.15468/dl.6gh4sz" target="_blank" rel="noopener">https://doi.org/10.15468/dl.6gh4sz</a> and <a href="https://doi.org/10.15468/dl.7j42hk" target="_blank" rel="noopener">https://doi.org/10.15468/dl.7j42hk</a>. When to take feeders down comes from <a href="https://www.birdzilla.com/learn/when-hummingbirds-arrive-leave-by-states/" target="_blank" rel="noopener">BirdZilla</a>.</p>
         <p>Bird photos are from <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>. Each photo popup names the photographer and licence.</p>
         <p>Place search uses <a href="https://nominatim.org" target="_blank" rel="noopener">Nominatim</a> with data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. "Near me" is worked out in your browser and your location is not sent to this site.</p>
@@ -156,12 +158,13 @@
     <p>Each bird on the map is a recent hummingbird sighting reported to eBird. Each species has its own color.</p>
 
     <h3>Start with your town</h3>
-    <p>Type your town, address or postcode in the search box at the top, or press <b>Near me</b>. You will see:</p>
+    <p>Type your town, address or postcode in the search box at the top, or press <b>Near me</b> (the target symbol on a phone). You will see:</p>
     <ul>
       <li>when to put your feeders out, and when to expect your first hummingbird</li>
       <li>photos of the hummingbirds most likely near you</li>
       <li>the closest recent sightings, and how far away they are</li>
     </ul>
+    <p>Search a country, state or county to see all of it at once.</p>
     <p class="actions"><button id="help-search" class="primary" type="button">Search my town</button><button id="help-near" type="button">Use my location</button></p>
 
     <h3>See your likely birds</h3>
@@ -181,12 +184,12 @@
     <ul>
       <li>Choose how far back to look, from 3 to 30 days.</li>
       <li>Untick species to hide them, or press <b>Only</b> next to one to see it alone.</li>
-      <li>Find a country to jump there, or untick it to hide its sightings.</li>
+      <li>Open <b>Countries</b> to jump to one, or untick it to hide its sightings.</li>
     </ul>
 
     <h3>Change the map</h3>
     <ul>
-      <li>Switch between Plain, Streets, Terrain and Aerial.</li>
+      <li>Switch between Plain, Streets, Terrain and Aerial. On a phone, press the layers button at the top right first.</li>
       <li>Tick <b>Feeder dates</b> to color the map by when feeders should go out, or where they can stay up all year.</li>
       <li>Tick <b>First arrivals</b> instead to see when the first hummingbird usually shows up.</li>
       <li>With either one on, <b>See county maps by state</b> shows any state county by county. Each state also has <a href="states/">its own page</a>, with dates for every county and feeder tips.</li>

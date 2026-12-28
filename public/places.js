@@ -3,6 +3,12 @@
 const remembered = new Map();
 let lastLookup = 0;
 
+// Searches for these show the birds around a point. Anything else that is large, such as a county or a park, is shown whole.
+const POINTS = /^(city|town|village|hamlet|suburb|borough|quarter|neighbourhood|postcode|road|house|building|amenity|shop)/;
+const kindOf = (p, box) => p.addresstype === "country" ? "country"
+  : /^(state|province|territory|region)$/.test(p.addresstype) ? "state"
+  : !POINTS.test(p.addresstype) && kilometers({ lat: box[1], lng: box[0] }, { lat: box[3], lng: box[2] }) > 40 ? "area" : "";
+
 export async function findPlaces(text, bounds) {
   const key = text.trim().toLowerCase();
   if (remembered.has(key)) return remembered.get(key);
@@ -10,26 +16,34 @@ export async function findPlaces(text, bounds) {
   lastLookup = Date.now() + Math.max(0, wait);
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
 
-  const query = new URLSearchParams({ q: text, format: "jsonv2", limit: "5" });
+  const query = new URLSearchParams({ q: text, format: "jsonv2", limit: "5", addressdetails: "1" });
   // Prefer matches near the current view without ruling out the rest of the world.
   const [w, s, e, n] = bounds;
   if (w >= -180 && e <= 180) query.set("viewbox", [w, n, e, s].map((v) => v.toFixed(2)).join());
   const res = await fetch(`https://nominatim.openstreetmap.org/search?${query}`);
   if (!res.ok) throw new Error(`Place search: ${res.status}`);
-  // "Wichita, Kansas" means the city, not Wichita County, unless a county was asked for.
-  const later = (p) => p.addresstype === "county" && !/\b(county|parish|co\.?)\b/i.test(text);
-  const results = (await res.json()).sort((a, b) => later(a) - later(b));
-  const places = results.map((p) => ({ name: p.display_name, lat: Number(p.lat), lng: Number(p.lon) }));
-  remembered.set(key, places);
-  return places;
+  const found = (await res.json()).map((p) => {
+    const [south, north, west, east] = p.boundingbox.map(Number), box = [west, south, east, north], kind = kindOf(p, box);
+    // Near matches come first, so a hamlet called Kansas beat the state whenever Bolivia was on screen: countries go
+    // first, then states. "Wichita, Kansas" means the city, not Wichita County, unless a county was asked for.
+    const order = kind === "country" ? 0 : kind === "state" ? 1 : p.addresstype === "county" && !/\b(county|parish|co\.?)\b/i.test(text) ? 3 : 2;
+    const code = kind === "country" ? p.address?.country_code?.toUpperCase() : kind === "state" ? p.address?.["ISO3166-2-lvl4"] : undefined;
+    return { order, name: p.display_name, lat: Number(p.lat), lng: Number(p.lon), ...(kind && { kind, box, code }) };
+  }).sort((a, b) => a.order - b.order);
+  remembered.set(key, found);
+  return found;
 }
 
-// Suggestions while typing come from our own list of towns (GeoNames), largest first, so nothing is sent anywhere.
-let towns;
-export const loadTowns = () => (towns ??= fetch("towns.json").then((res) => {
-  if (!res.ok) throw new Error(res.status);
-  return res.json();
-}).catch(() => { towns = undefined; return null; })); // searching still works without them
+// Suggestions while typing come from our own lists of towns (GeoNames) and of states and counties, so nothing is sent anywhere.
+const reader = (file) => {
+  let ready;
+  return () => (ready ??= fetch(file).then((res) => {
+    if (!res.ok) throw new Error(res.status);
+    return res.json();
+  }).catch(() => { ready = undefined; return null; })); // searching still works without them
+};
+export const loadTowns = reader("towns.json");
+export const loadAreas = reader("areas.json");
 
 const rad = Math.PI / 180;
 export function kilometers(a, b) {

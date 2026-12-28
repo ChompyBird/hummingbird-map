@@ -11,7 +11,7 @@ $build = Join-Path $site '_build'   # served from the site only while this runs
 $dump = Join-Path $env:TEMP "state-pages-$PID.txt"
 $user = Join-Path $env:TEMP "state-pages-edge-$PID"
 [void][IO.Directory]::CreateDirectory($build)
-foreach ($part in 'state-pages.html', 'species-pages.js', 'species-months.json') { Copy-Item (Join-Path $PSScriptRoot $part) $build }
+foreach ($part in 'state-pages.html', 'page-parts.js', 'species-pages.js', 'species-months.json') { Copy-Item (Join-Path $PSScriptRoot $part) $build }
 try {
   $run = Start-Process $edge -PassThru -WindowStyle Hidden -RedirectStandardOutput $dump -RedirectStandardError "$dump.log" -ArgumentList '--headless=new', '--disable-gpu', '--no-first-run',
     "--user-data-dir=`"$user`"", '--virtual-time-budget=60000', '--dump-dom', "http://localhost:$Port/_build/state-pages.html"
