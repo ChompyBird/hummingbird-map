@@ -1,0 +1,12 @@
+{
+  // Cloudflare config: a static site, plus a small Worker that saves problem reports. No eBird key here. Not used locally.
+  "name": "hummingbird-map",
+  "compatibility_date": "2026-09-01",
+  "main": "worker.js",
+  // Private preview: only links with the right key open the site. The key is the PREVIEW_KEY secret in Cloudflare.
+  // To go public, change PRIVATE to "no" and remove "run_worker_first".
+  "vars": { "PRIVATE": "yes" },
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  // Paste the ID of your D1 database here before publishing (README, "Putting it online"). It is not a secret.
+  "d1_databases": [{ "binding": "REPORTS", "database_name": "hummingbird-reports", "database_id": "PASTE-THE-DATABASE-ID-HERE" }]
+}

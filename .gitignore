@@ -1,0 +1,10 @@
+.dev.vars
+reports.txt
+public/data/
+.wrangler/
+node_modules/
+LAUNCH.md
+ebird-email.md
+public/_build/
+IDEAS.md
+.claude/

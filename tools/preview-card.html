@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!-- The picture shown when someone shares a link. tools/make-preview.ps1 turns it into public/preview.png.
+     The colors are the site's own arrival dates. The birds are decoration, each drawn where its species usually lives. -->
+<html lang="en">
+<meta charset="utf-8">
+<style>
+  body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #cfe0e6; font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; color: #17302b; }
+  canvas { position: absolute; inset: 0; }
+  main { position: absolute; left: 36px; top: 36px; bottom: 36px; width: 404px; box-sizing: border-box; padding: 34px 36px; border-radius: 24px; background: #fbfdfc; box-shadow: 0 6px 30px rgb(23 48 43 / .28); display: flex; flex-direction: column; }
+  svg { width: 118px; height: 118px; margin-left: -8px; }
+  h1 { margin: 10px 0 16px; font-size: 52px; line-height: 1.02; letter-spacing: -.03em; font-weight: 700; }
+  p { margin: 0; font-size: 29px; line-height: 1.3; }
+  small { margin-top: auto; font-size: 17px; color: #55706a; }
+</style>
+<canvas id="map" width="1200" height="630"></canvas>
+<main>
+  <svg viewBox="0 0 64 64"><path id="logo" fill="#b0124f"/></svg>
+  <h1>Hummingbird Map</h1>
+  <p>See where they are now, and when they reach your town.</p>
+  <small>Data: eBird, and eBird via GBIF</small>
+</main>
+<script type="module">
+  import { loadFeeders, loadLand, overlayPicture } from "/feeders.js";
+  const BIRD = "M62 17 L47 23 C45 17 37 16 34 22 C33 24 32.5 26 31.5 28 C27 18 18 9 6 5 C7 18 14 29 26 35 C23 41 18 47 10 55 L17 54 L18 60 C27 55 36 48 41 39 C44 34 47 30 47.5 26 Z";
+  document.getElementById("logo").setAttribute("d", BIRD);
+  const [data, land] = await Promise.all([loadFeeders(), loadLand()]);
+  const picture = overlayPicture("arrivals", data, land);
+  const g = document.getElementById("map").getContext("2d");
+  // The lower 48 states fill the space beside the panel.
+  const perDegree = 11.9, left = -125 - 462 / perDegree, middle = 38.5;
+  const mercator = (lat) => (Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * 180) / Math.PI;
+  const X = (lng) => (lng - left) * perDegree, Y = (lat) => 315 - (mercator(lat) - mercator(middle)) * perDegree;
+  const outline = (rings) => {
+    const shape = new Path2D();
+    for (const ring of rings) { ring.forEach(([lng, lat], i) => (i ? shape.lineTo(X(lng), Y(lat)) : shape.moveTo(X(lng), Y(lat)))); shape.closePath(); }
+    return shape;
+  };
+  g.fillStyle = "#f7f7f3";
+  for (const rings of [...Object.values(data.outlines), ...Object.values(land)]) g.fill(outline(rings), "evenodd");
+  g.globalAlpha = 0.8;
+  g.drawImage(picture, X(-150), Y(62), 116 * perDegree, Y(-56) - Y(62));
+  g.globalAlpha = 1;
+  g.lineWidth = 1;
+  g.strokeStyle = "rgb(255 255 255 / .75)";
+  for (const [area, rings] of Object.entries(data.outlines)) if (area.startsWith("US-")) g.stroke(outline(rings));
+  // color, longitude, latitude, size
+  for (const [color, lng, lat, size] of [
+    ["#e0218a", -121, 37.5, 78], ["#e8630a", -121, 46.5, 66], ["#9b4dff", -114.5, 33.2, 62], ["#0c8f5a", -106.5, 39.2, 70],
+    ["#5b2a9d", -99.5, 31, 66], ["#d7142e", -84, 34.5, 92], ["#d7142e", -91, 43.5, 66], ["#d7142e", -74.5, 42.5, 66]]) {
+    g.save();
+    g.translate(X(lng) - size / 2, Y(lat) - size / 2);
+    g.scale(size / 64, size / 64);
+    const bird = new Path2D(BIRD);
+    g.lineJoin = "round"; g.lineWidth = 6; g.strokeStyle = "#fff"; g.stroke(bird);
+    g.fillStyle = color; g.fill(bird);
+    g.restore();
+  }
+</script>
+</html>

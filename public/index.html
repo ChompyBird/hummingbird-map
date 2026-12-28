@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hummingbird Map: Recent Sightings and Arrival Dates</title>
+<meta name="description" content="Free hummingbird map of recent sightings across the USA and the Americas. Search your town to see when hummingbirds arrive, when to put out feeders, and which species to expect.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hummingbird Map">
+<meta property="og:title" content="Hummingbird Map">
+<meta property="og:description" content="See recent hummingbird sightings across the Americas, and when they usually reach your town.">
+<!-- Shared links need the full address of the picture. Publishing fills it in from SITE_URL: see tools/set-address.ps1. -->
+<meta property="og:image" content="preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Map of the United States colored by when hummingbirds arrive, with birds of several colors">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<script>
+  // Light or dark is settled before anything is drawn: the visitor's own choice, or else the device's.
+  { let chosen; try { chosen = localStorage.getItem("theme"); } catch {}
+    document.documentElement.dataset.theme = chosen ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); }
+</script>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
+<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+<link rel="modulepreload" href="app.js">
+<link rel="modulepreload" href="basemap.js">
+<link rel="modulepreload" href="counties.js">
+<link rel="modulepreload" href="birds.js">
+<link rel="modulepreload" href="places.js">
+<link rel="modulepreload" href="feeders.js">
+<link rel="modulepreload" href="thin.js">
+<link rel="modulepreload" href="visitors.js">
+<link rel="modulepreload" href="sample.js">
+<link rel="preload" href="data/US.json" as="fetch" crossorigin>
+<link rel="preload" href="hummingbirds.json" as="fetch" crossorigin>
+<link rel="preload" href="regions.json" as="fetch" crossorigin>
+<link rel="preload" href="https://tiles.openfreemap.org/styles/positron" as="fetch" crossorigin>
+</head>
+<body>
+<a id="skip" href="#open-list">Skip to the list of sightings</a>
+<div id="map" role="region" aria-label="Map of hummingbird sightings"></div>
+
+<div id="finder">
+  <form id="finder-form" role="search">
+    <input id="place" type="search" placeholder="Your town or any place" aria-label="Search your town or any place" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list" enterkeyhint="search">
+    <button type="submit">Search</button>
+    <button id="near-me" type="button">Near me</button>
+  </form>
+  <ul id="suggestions" role="listbox" aria-label="Suggested places" hidden></ul>
+  <div id="place-result" aria-live="polite" hidden></div>
+</div>
+<div id="layers">
+  <div id="bases" role="radiogroup" aria-label="Map background"></div>
+  <div id="overlays">
+    <label><input id="feeders-on" type="checkbox"> Feeder dates</label>
+    <label><input id="arrivals-on" type="checkbox"> First arrivals</label>
+  </div>
+</div>
+<div id="feeder-key" hidden></div>
+
+<div id="tip" hidden aria-hidden="true"></div>
+
+<aside id="panel" aria-label="Legend and filters">
+  <header>
+    <h1>Hummingbird Map</h1>
+    <button id="open-help" type="button">Help</button>
+    <button id="collapse" type="button" aria-expanded="true" aria-controls="panel-body">Hide</button>
+    <p id="status" role="status">Loading…</p>
+    <p id="updated" hidden></p>
+    <button id="share" type="button" title="Copy a link to this exact map view">Copy link</button>
+  </header>
+
+  <div id="panel-body">
+    <p id="notice" hidden></p>
+
+    <fieldset id="days">
+      <legend>Seen in the last</legend>
+      <label><input type="radio" name="days" value="3"><span>3 days</span></label>
+      <label><input type="radio" name="days" value="7"><span>7 days</span></label>
+      <label><input type="radio" name="days" value="14" checked><span>14 days</span></label>
+      <label><input type="radio" name="days" value="30"><span>30 days</span></label>
+    </fieldset>
+
+    <input id="country-search" type="search" placeholder="Find a country" aria-label="Find a country" autocomplete="off">
+    <details id="places">
+      <summary>Countries <span id="places-summary"></span></summary>
+      <button id="all-countries" type="button">All countries</button>
+      <button id="usa-only" type="button">USA only</button>
+      <div id="regions"></div>
+      <p id="no-country" hidden>No country matches. The list covers only places with hummingbirds.</p>
+    </details>
+
+    <section aria-labelledby="legend-title">
+      <div class="row-head">
+        <h2 id="legend-title">Species in view</h2>
+        <button id="show-all" type="button">Show all</button>
+        <button id="hide-all" type="button">Hide all</button>
+      </div>
+      <input id="search" type="search" placeholder="Find a species" aria-label="Find a species">
+      <p id="visitor-key" hidden><span></span>Circled birds are outside their usual area or season. Nearby reports of one are shown as a single bird.</p>
+      <button id="open-list" type="button">List sightings in view</button>
+      <ul id="legend"></ul>
+      <p id="empty" hidden></p>
+    </section>
+
+    <footer>
+      <p>Sightings from <a href="https://ebird.org" target="_blank" rel="noopener">eBird.org</a>. Feeder and arrival dates worked out from eBird data on <a href="https://doi.org/10.15468/dl.7j42hk" target="_blank" rel="noopener">GBIF</a>.</p>
+      <p><a href="states/">Arrival dates for every state</a></p>
+      <p><a href="species/">Species maps by month</a></p>
+      <button class="open-report" type="button">Report a problem</button>
+      <details>
+        <summary>About this data and your privacy</summary>
+        <p>Sightings from <a href="https://ebird.org" target="_blank" rel="noopener">eBird.org</a>, a project of the Cornell Lab of Ornithology. This site is not affiliated with or endorsed by either. The sightings are for non-commercial use only, under the <a href="https://www.birds.cornell.edu/home/ebird-data-access-terms-of-use" target="_blank" rel="noopener">eBird Data Access Terms of Use</a>.</p>
+        <p>Nearby sightings of one species share an icon, larger for more sightings; zoom in to separate them. Each location shows its latest sighting. What counts as unusual is our own calculation from the same past sightings as the feeder dates. Personal locations are shown only approximately. Hatched land has no wild hummingbirds.</p>
+        <p>Town suggestions: <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), shortened.</p>
+      <p>Feeder dates are our own calculation from the <a href="https://doi.org/10.15468/aomfnb" target="_blank" rel="noopener">eBird Observation Dataset</a>, Cornell Lab of Ornithology (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), downloaded from GBIF: GBIF.org (28 December 2026) GBIF Occurrence Download <a href="https://doi.org/10.15468/dl.6gh4sz" target="_blank" rel="noopener">https://doi.org/10.15468/dl.6gh4sz</a> and <a href="https://doi.org/10.15468/dl.7j42hk" target="_blank" rel="noopener">https://doi.org/10.15468/dl.7j42hk</a>. When to take feeders down comes from <a href="https://www.birdzilla.com/learn/when-hummingbirds-arrive-leave-by-states/" target="_blank" rel="noopener">BirdZilla</a>.</p>
+        <p>Bird photos are from <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>. Each photo popup names the photographer and licence.</p>
+        <p>Place search uses <a href="https://nominatim.org" target="_blank" rel="noopener">Nominatim</a> with data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. "Near me" is worked out in your browser and your location is not sent to this site.</p>
+        <p>Problem reports are saved with Cloudflare, which hosts this site, and read only by the person who runs it. We save what you write and the time. The map view and browser type are added only if you tick the box.</p>
+      </details>
+    </footer>
+  </div>
+</aside>
+
+<dialog id="birds" aria-labelledby="birds-title">
+  <div class="dialog-head"><h2 id="birds-title"></h2><button class="close" type="button">Close</button></div>
+  <div id="birds-body" class="dialog-body"></div>
+</dialog>
+
+<dialog id="list" aria-labelledby="list-title">
+  <div class="dialog-head"><h2 id="list-title">Sightings in view</h2><button class="close" type="button">Close</button></div>
+  <div class="dialog-body">
+    <label class="sort">Sort by <select id="list-sort"><option value="newest">Newest first</option><option value="unusual">Unusual birds first</option><option value="species">Species name</option></select></label>
+    <p id="list-count" role="status"></p>
+    <ul id="list-rows"></ul>
+    <button id="list-more" type="button">Show 100 more</button>
+  </div>
+</dialog>
+
+<dialog id="state" aria-labelledby="state-title">
+  <div class="dialog-head"><h2 id="state-title">When hummingbirds arrive in <select id="state-pick" aria-label="State"></select></h2><button class="close" type="button">Close</button></div>
+  <div id="state-body" class="dialog-body"><p>Loading…</p></div>
+</dialog>
+
+<dialog id="help" aria-labelledby="help-title">
+  <div class="dialog-head"><h2 id="help-title">How to use this map</h2><button class="close" type="button">Close</button></div>
+  <div class="dialog-body">
+    <p>Each bird on the map is a recent hummingbird sighting reported to eBird. Each species has its own color.</p>
+
+    <h3>Start with your town</h3>
+    <p>Type your town, address or postcode in the search box at the top, or press <b>Near me</b>. You will see:</p>
+    <ul>
+      <li>when to put your feeders out, and when to expect your first hummingbird</li>
+      <li>photos of the hummingbirds most likely near you</li>
+      <li>the closest recent sightings, and how far away they are</li>
+    </ul>
+    <p class="actions"><button id="help-search" class="primary" type="button">Search my town</button><button id="help-near" type="button">Use my location</button></p>
+
+    <h3>See your likely birds</h3>
+    <p>After a search, press <b>See all likely hummingbirds</b> for photos and links to learn more. From there you can show only those species on the map.</p>
+
+    <h3>Explore the sightings</h3>
+    <ul>
+      <li>Click a bird for the species, date, place and its eBird checklist.</li>
+      <li>A bigger bird means several sightings close together. Zoom in to separate them.</li>
+      <li>A bird in a circle is unusual: outside its normal area, or there at an unusual time of year. One lost hummingbird can draw many reports, so nearby ones are shown as a single bird. Click it to see them all.</li>
+      <li>Zoom in close and each bird shows its name.</li>
+      <li><b>List sightings in view</b> gives everything on screen as a plain list, handy with a keyboard or screen reader.</li>
+      <li><b>All species seen here</b> lists every hummingbird reported at that place.</li>
+    </ul>
+
+    <h3>Narrow it down</h3>
+    <ul>
+      <li>Choose how far back to look, from 3 to 30 days.</li>
+      <li>Untick species to hide them, or press <b>Only</b> next to one to see it alone.</li>
+      <li>Find a country to jump there, or untick it to hide its sightings.</li>
+    </ul>
+
+    <h3>Change the map</h3>
+    <ul>
+      <li>Switch between Plain, Streets, Terrain and Aerial.</li>
+      <li>Tick <b>Feeder dates</b> to color the map by when feeders should go out, or where they can stay up all year.</li>
+      <li>Tick <b>First arrivals</b> instead to see when the first hummingbird usually shows up.</li>
+      <li>With either one on, <b>See county maps by state</b> shows any state county by county. Each state also has <a href="states/">its own page</a>, with dates for every county and feeder tips.</li>
+      <li>The sun or moon button at the bottom right switches between light and dark. Until you use it, the site follows your device.</li>
+      <li><b>Copy link</b> saves the exact view, to share or come back to.</li>
+    </ul>
+
+    <h3>Good to know</h3>
+    <ul>
+      <li>Feeder and arrival dates can vary by a week or two depending on weather.</li>
+      <li>No birds in an area can simply mean nobody has reported one.</li>
+      <li>Sightings refresh in the background. The time of the last update is under the title.</li>
+      <li>Something wrong, or an idea? <button class="open-report inline" type="button">Report a problem</button></li>
+    </ul>
+  </div>
+</dialog>
+
+<dialog id="report" aria-labelledby="report-title">
+  <div class="dialog-head"><h2 id="report-title">Report a problem</h2><button class="close" type="button">Close</button></div>
+  <div class="dialog-body">
+    <form id="report-form">
+      <label for="report-about">What is it about?</label>
+      <select id="report-about">
+        <option value="map">The map or website</option>
+        <option value="dates">Feeder or arrival dates</option>
+        <option value="sightings">A sighting</option>
+        <option value="idea">An idea</option>
+        <option value="other">Something else</option>
+      </select>
+      <p id="report-ebird" hidden>Sightings come straight from eBird, so we cannot correct them here. Click the bird on the map and open its eBird checklist to see the original.</p>
+      <label for="report-message">What happened?</label>
+      <textarea id="report-message" rows="6" maxlength="2000" required aria-describedby="report-note"></textarea>
+      <p id="report-note">Please leave out personal details. We cannot reply.</p>
+      <label class="tick"><input id="report-view" type="checkbox"> Include the area of the map I am looking at, and my browser type</label>
+      <div class="trap" aria-hidden="true"><label>Website <input id="report-website" tabindex="-1" autocomplete="off"></label></div>
+      <p id="report-error" role="alert"></p>
+      <button id="report-send" class="primary" type="submit">Send report</button>
+    </form>
+    <p id="report-thanks" tabindex="-1" hidden>Thank you. Your report was sent.</p>
+  </div>
+</dialog>
+
+<noscript>This map needs JavaScript.</noscript>
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

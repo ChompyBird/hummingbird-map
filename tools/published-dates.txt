@@ -1,0 +1,73 @@
+Tallahassee FL|30.4|-84.3|early Mar
+Baton Rouge LA|30.5|-91.1|late Feb - early Mar
+Valdosta GA|30.8|-83.3|Mar 11
+Macon GA|32.8|-83.6|Mar 21
+Athens GA|34|-83.4|Apr 1
+Montgomery AL|32.4|-86.3|early-mid Mar
+Huntsville AL|34.7|-86.6|late Mar
+Jackson MS|32.3|-90.2|early-mid Mar
+Little Rock AR|34.7|-92.3|mid-late Mar
+Dallas TX|32.8|-96.8|mid Mar
+Austin TX|30.3|-97.7|early-mid Mar
+Amarillo TX|35.2|-101.8|?
+Columbia SC|34|-81|mid-late Mar
+Raleigh NC|35.8|-78.6|about Mar 23 region
+Asheville NC|35.6|-82.6|early Apr
+Nashville TN|36.2|-86.8|early-mid Apr
+Lexington KY|38|-84.5|early-mid Apr
+Richmond VA|37.5|-77.4|early-mid Apr
+Tulsa OK|36.2|-96|early-mid Apr
+Springfield MO|37.2|-93.3|mid Apr
+St Louis MO|38.6|-90.2|mid-late Apr
+Bloomington IN|39.2|-86.5|Apr 20 average
+Columbus OH|40|-83|late Apr
+Springfield IL|39.8|-89.6|late Apr
+Philadelphia PA|40|-75.2|late Apr
+Pittsburgh PA|40.4|-80|around May 1
+New York NY|40.7|-74|late Apr
+Syracuse NY|43|-76.1|early May
+Boston MA|42.4|-71.1|early May
+Burlington VT|44.5|-73.2|mid May
+Bangor ME|44.8|-68.8|early-mid May
+Des Moines IA|41.6|-93.6|late Apr - early May
+Omaha NE|41.3|-96|late Apr - early May
+North Platte NE|41.1|-100.8|?
+Minneapolis MN|45|-93.3|early-mid May
+Duluth MN|46.8|-92.1|mid May
+Madison WI|43.1|-89.4|early May
+Detroit MI|42.3|-83|early May
+Marquette MI|46.5|-87.4|mid May
+Sioux Falls SD|43.5|-96.7|early-mid May
+Fargo ND|46.9|-96.8|early-mid May
+Wichita KS|37.7|-97.3|Apr 10-20
+Topeka KS|39.05|-95.7|Apr 15-25
+Salina KS|38.8|-97.6|Apr 20 - May 5
+Dodge City KS|37.8|-100|rare
+Goodland KS|39.35|-101.7|rare
+Albuquerque NM|35.1|-106.6|Apr 12
+Taos NM|36.4|-105.6|Apr 16
+Denver CO|39.7|-105|early-mid Apr
+Steamboat CO|40.5|-106.8|late Apr - early May
+Salt Lake UT|40.8|-111.9|late Mar - early Apr
+Flagstaff AZ|35.2|-111.6|early Apr
+Reno NV|39.5|-119.8|Apr
+Boise ID|43.6|-116.2|late Apr - early May
+Missoula MT|46.9|-114|early May
+Billings MT|45.8|-108.5|early-mid May
+Cheyenne WY|41.1|-104.8|early-mid May
+Jackson WY|43.5|-110.8|mid May
+Spokane WA|47.7|-117.4|after the coast
+Portland OR|45.5|-122.7|all year
+Seattle WA|47.6|-122.3|all year
+Medford OR|42.3|-122.9|Mar
+Las Cruces NM|32.3|-106.8|late Mar
+Grand Junction CO|39.1|-108.5|mid Apr
+St George UT|37.1|-113.6|late Mar
+Sitka AK|57.1|-135.3|mid-late Apr
+Kelowna BC|49.9|-119.5|mid-late Apr
+Bend OR|44.1|-121.3|Mar-Apr
+Calgary AB|51|-114|mid May
+Winnipeg MB|49.9|-97.1|mid May
+Toronto ON|43.7|-79.4|early May
+Halifax NS|44.6|-63.6|early May
+Juneau AK|58.3|-134.4|late Apr
