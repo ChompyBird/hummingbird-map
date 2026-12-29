@@ -2,7 +2,7 @@
 // OpenFreeMap (light, streets), AWS Terrain Tiles (relief), EOX Sentinel-2 and USGS (aerial).
 export const BASES = { light: "Plain", streets: "Streets", terrain: "Terrain", aerial: "Aerial" };
 
-const LAND = "#f7f7f3", WATER = "#cfe0e6", PARK = "#e9efe3", COUNTRY = "#83948f", STATE = "#b3c0bb";
+const LAND = "#f8f6ec", WATER = "#b5dbe0", PARK = "#dfecd2", COUNTRY = "#83948f", STATE = "#b3c0bb";
 const TRIM_LIGHT = /^(building|tunnel_|aeroway|road_|railway|landcover_ice|landcover_glacier|highway_path|highway-|waterway|airport|label_other|boundary_disputed|boundary_3|highway_major_subtle|highway_motorway_subtle)/;
 const TRIM_STREETS = /^(natural_earth|building|poi_|tunnel_|.*_rail|landcover_ice|landcover_wetland|landuse_(pitch|track|cemetery|hospital|school)|road_one_way|road_area|highway-name-path|label_other|boundary_disputed|boundary_3)/;
 
@@ -11,14 +11,14 @@ const PAINT = {
   water: { "fill-color": WATER },
   park: { "fill-color": PARK },
   landcover_wood: { "fill-color": PARK },
-  landuse_residential: { "fill-color": "#efefea" },
-  water_name_point_label: { "text-color": "#7d9aa5" },
-  water_name_line_label: { "text-color": "#7d9aa5" },
+  landuse_residential: { "fill-color": "#f0ece0" },
+  water_name_point_label: { "text-color": "#4a7f8b" },
+  water_name_line_label: { "text-color": "#4a7f8b" },
 };
 // The plain map in dark mode. The other three keep their own colors.
 const DARK = {
-  background: { "background-color": "#212d29" },
-  water: { "fill-color": "#0e191e" },
+  background: { "background-color": "#21352e" },
+  water: { "fill-color": "#0b2229" },
   park: { "fill-color": "#26352e" },
   landcover_wood: { "fill-color": "#26352e" },
   landuse_residential: { "fill-color": "#293631" },
