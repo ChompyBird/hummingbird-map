@@ -2,9 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script id="own-language">
+  // The bare address opens in the language picked with the globe button before, or else the browser's first one that the site has.
+  // Links to a map view, and visitors coming from another page of the site, stay in English.
+  if (!location.hash && !document.referrer.startsWith(location.origin + "/")) {
+    let picked; try { picked = localStorage.getItem("language"); } catch {}
+    const first = [picked, ...navigator.languages].map((l) => l?.slice(0, 2).toLowerCase()).find((l) => /^(en|es|pt|fr)$/.test(l));
+    if (first && first !== "en") location.replace(first + "/" + location.search);
+  }
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hummingbird Map: Recent Sightings and Arrival Dates</title>
 <meta name="description" content="Free hummingbird map of recent sightings across the USA and the Americas. Search your town to see when hummingbirds arrive, when to put out feeders, and which species to expect.">
+<link rel="alternate" hreflang="en" href="">
+<link rel="alternate" hreflang="es" href="es/">
+<link rel="alternate" hreflang="pt" href="pt/">
+<link rel="alternate" hreflang="fr" href="fr/">
+<link rel="alternate" hreflang="x-default" href="">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Hummingbird Map">
 <meta property="og:title" content="Hummingbird Map">
@@ -31,6 +45,8 @@
 <link rel="stylesheet" href="style.css">
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="modulepreload" href="app.js">
+<link rel="modulepreload" href="lang.js">
+<link rel="modulepreload" href="country-links.js">
 <link rel="modulepreload" href="basemap.js">
 <link rel="modulepreload" href="counties.js">
 <link rel="modulepreload" href="birds.js">
@@ -72,6 +88,14 @@
 <div id="feeder-key" hidden></div>
 
 <div id="tip" hidden aria-hidden="true"></div>
+
+<nav id="languages" aria-label="Language" hidden>
+  <a class="language" href="./" lang="en" hreflang="en">English</a>
+  <a class="language" href="es/" lang="es" hreflang="es">Español</a>
+  <a class="language" href="pt/" lang="pt" hreflang="pt">Português</a>
+  <a class="language" href="fr/" lang="fr" hreflang="fr">Français</a>
+  <a class="countries" href="countries/">Country pages</a>
+</nav>
 
 <aside id="panel" aria-label="Legend and filters">
   <header>
@@ -195,7 +219,7 @@
       <li>Switch between Plain, Streets, Terrain and Aerial. On a phone, press the layers button at the top right first.</li>
       <li>Tick <b>Feeder dates</b> to color the map by when feeders should go out, or where they can stay up all year.</li>
       <li>Tick <b>First arrivals</b> instead to see when the first hummingbird usually shows up.</li>
-      <li><b>Dates by state</b> and <b>Species guide</b>, under the title, open pages about each state and each common hummingbird.</li>
+      <li><b>Dates by state</b> and <b>Species guide</b>, under the title, open pages about each state and each common hummingbird. The globe button at the bottom right changes the language, and its <b>Country pages</b> cover Canada to Chile.</li>
       <li>With either one on, <b>See county maps by state</b> shows any state county by county. Each state also has <a href="states/">its own page</a>, with dates for every county and feeder tips.</li>
       <li>The sun or moon button at the bottom right switches between light and dark. Until you use it, the site follows your device.</li>
       <li><b>Copy link</b> saves the exact view, to share or come back to.</li>

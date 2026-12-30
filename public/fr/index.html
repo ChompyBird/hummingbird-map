@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<!-- Made from public/index.html by tools/map-local.js. Change it there, not here. -->
+<html lang="fr"><head>
+<meta charset="utf-8">
+<base href="../">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte des colibris : observations récentes et dates d'arrivée</title>
+<meta name="description" content="Carte gratuite des observations récentes de colibris au Canada, aux Antilles et dans toutes les Amériques. Cherchez votre ville pour savoir quand ils arrivent, quand installer l'abreuvoir et quelles espèces attendre.">
+<link rel="alternate" hreflang="en" href="">
+<link rel="alternate" hreflang="es" href="es/">
+<link rel="alternate" hreflang="pt" href="pt/">
+<link rel="alternate" hreflang="fr" href="fr/">
+<link rel="alternate" hreflang="x-default" href="">
+<meta property="og:locale" content="fr">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Carte des colibris">
+<meta property="og:title" content="Carte des colibris">
+<meta property="og:description" content="Voyez les observations récentes de colibris dans toutes les Amériques, et quand ils arrivent d'habitude chez vous.">
+<!-- Shared links need the full address of the picture. Publishing fills it in from SITE_URL: see tools/set-address.ps1. -->
+<meta property="og:image" content="preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Carte avec des colibris de plusieurs couleurs">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<script>
+  // Light or dark is settled before anything is drawn: the visitor's own choice, or else the device's.
+  { let chosen; try { chosen = localStorage.getItem("theme"); } catch {}
+    document.documentElement.dataset.theme = chosen ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); }
+</script>
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Colibris">
+<!-- The private preview needs its cookie to read this file. -->
+<link rel="manifest" href="site.webmanifest" crossorigin="use-credentials">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
+<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin="">
+<link rel="modulepreload" href="app.js">
+<link rel="modulepreload" href="lang.js">
+<link rel="modulepreload" href="words-fr.js">
+<link rel="preload" href="names-fr.json" as="fetch" crossorigin="">
+<link rel="modulepreload" href="country-links.js">
+<link rel="modulepreload" href="basemap.js">
+<link rel="modulepreload" href="counties.js">
+<link rel="modulepreload" href="birds.js">
+<link rel="modulepreload" href="places.js">
+<link rel="modulepreload" href="feeders.js">
+<link rel="modulepreload" href="thin.js">
+<link rel="modulepreload" href="visitors.js">
+<link rel="modulepreload" href="sample.js">
+
+<link rel="preload" href="hummingbirds.json" as="fetch" crossorigin="">
+<link rel="preload" href="regions.json" as="fetch" crossorigin="">
+<link rel="preload" href="https://tiles.openfreemap.org/styles/positron" as="fetch" crossorigin="">
+</head>
+<body>
+<a id="skip" href="#open-list">Aller à la liste des observations</a>
+<div id="map" role="region" aria-label="Carte des observations de colibris"></div>
+
+<div id="finder">
+  <form id="finder-form" role="search">
+    <input id="place" type="search" placeholder="Pays, ville ou adresse" aria-label="Cherchez un pays, une province, une ville ou une adresse" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list" enterkeyhint="search">
+    <button class="go" type="submit" aria-label="Chercher" title="Chercher"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"></circle><path d="m15.500 15.500 5 5"></path></svg></button>
+    <button id="near-me" type="button" aria-label="Près de moi" title="Utiliser ma position"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path></svg><span>Près de moi</span></button>
+  </form>
+  <ul id="suggestions" role="listbox" aria-label="Lieux suggérés" hidden=""></ul>
+  <button id="place-reopen" type="button" hidden="">À propos de <span></span></button>
+  <div id="place-result" aria-live="polite" hidden=""></div>
+  <button id="more-below" type="button" aria-label="Faites défiler pour la suite" title="Suite plus bas" hidden=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+</div>
+<div id="layers">
+  <button id="layers-toggle" type="button" aria-label="Couches de la carte" title="Couches de la carte" aria-expanded="false" aria-controls="layers-body"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"></path></svg></button>
+  <div id="layers-body">
+    <div id="bases" role="radiogroup" aria-label="Fond de carte"></div>
+    <div id="overlays">
+      <label><input id="feeders-on" type="checkbox"> Dates des abreuvoirs</label>
+      <label><input id="arrivals-on" type="checkbox"> Premières arrivées</label>
+    </div>
+  </div>
+</div>
+<div id="feeder-key" hidden=""></div>
+
+<div id="tip" hidden="" aria-hidden="true"></div>
+
+<nav id="languages" aria-label="Langue" hidden="">
+  <a class="language" href="./" lang="en" hreflang="en">English</a>
+  <a class="language" href="es/" lang="es" hreflang="es">Español</a>
+  <a class="language" href="pt/" lang="pt" hreflang="pt">Português</a>
+  <a class="language" href="fr/" lang="fr" hreflang="fr">Français</a>
+  
+</nav>
+
+<aside id="panel" aria-label="Légende et filtres">
+  <header>
+    <h1>Carte des colibris</h1>
+    <button id="open-help" type="button">Aide</button>
+    <button id="collapse" type="button" aria-expanded="true" aria-controls="panel-body">Masquer</button>
+    <p id="status" role="status">Chargement…</p>
+    <span id="flock" aria-hidden="true"></span>
+    <p id="updated" hidden=""></p>
+    <button id="share" type="button" title="Copier un lien vers cette vue de la carte">Copier le lien</button>
+    <nav id="explore" aria-label="Autres pages">
+      <a href="fr/pays/" draggable="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500h16v13H4zM4 10.500h16M8 4v4M16 4v4"></path></svg><span>Par pays <small>Espèces et dates</small></span></a>
+      <a href="states/" draggable="false"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="solid" d="M62 17 L47 23 C45 17 37 16 34 22 C33 24 32.500 26 31.500 28 C27 18 18 9 6 5 C7 18 14 29 26 35 C23 41 18 47 10 55 L17 54 L18 60 C27 55 36 48 41 39 C44 34 47 30 47.500 26 Z"></path></svg><span>Dates aux USA <small>En anglais</small></span></a>
+    </nav>
+  </header>
+
+  <div id="panel-body">
+    <p id="notice" hidden=""></p>
+
+    <fieldset id="days">
+      <legend>Vus ces derniers</legend>
+      <label><input type="radio" name="days" value="3"><span>3 jours</span></label>
+      <label><input type="radio" name="days" value="7"><span>7 jours</span></label>
+      <label><input type="radio" name="days" value="14" checked=""><span>14 jours</span></label>
+      <label><input type="radio" name="days" value="30"><span>30 jours</span></label>
+    </fieldset>
+
+    <button id="open-list" type="button">Liste des observations à l'écran</button>
+
+    <details id="places">
+      <summary>Pays <span id="places-summary"></span></summary>
+      <input id="country-search" type="search" placeholder="Chercher un pays" aria-label="Chercher un pays" autocomplete="off">
+      <div class="pair"><button id="all-countries" type="button">Tous</button><button id="usa-only" type="button">USA seulement</button></div>
+      <div id="regions"></div>
+      <p id="no-country" hidden="">Aucun pays trouvé. La liste ne comprend que les endroits où vivent des colibris.</p>
+    </details>
+
+    <details id="species" open="">
+      <summary><h2 id="legend-title">Espèces à l'écran</h2></summary>
+      <div class="pair"><button id="show-all" type="button">Tout afficher</button><button id="hide-all" type="button">Tout masquer</button></div>
+      <input id="search" type="search" placeholder="Chercher une espèce" aria-label="Chercher une espèce">
+      <p id="visitor-key" hidden=""><span></span>Les oiseaux entourés d'un cercle sont hors de leur zone ou de leur saison habituelle. Les signalements proches d'un même oiseau sont réunis en un seul.</p>
+      <ul id="legend"></ul>
+      <p id="empty" hidden=""></p>
+    </details>
+
+    <footer>
+      <p>Observations d'<a href="https://ebird.org" target="_blank" rel="noopener">eBird.org</a>. Dates calculées à partir des données d'eBird sur <a href="https://doi.org/10.15468/dl.7j42hk" target="_blank" rel="noopener">GBIF</a>.</p>
+      <button class="open-report" type="button">Signaler un problème</button>
+      <details>
+        <summary>À propos de ces données et de votre vie privée</summary>
+        <p>Les observations viennent d'<a href="https://ebird.org" target="_blank" rel="noopener">eBird.org</a>, un projet du Cornell Lab of Ornithology. Ce site n'est ni affilié à l'un ou à l'autre, ni approuvé par eux. Les observations sont réservées à un usage non commercial, selon les <a href="https://www.birds.cornell.edu/home/ebird-data-access-terms-of-use" target="_blank" rel="noopener">conditions d'utilisation des données d'eBird</a>.</p>
+        <p>Les observations proches d'une même espèce partagent une icône, plus grande quand il y en a beaucoup ; zoomez pour les séparer. Chaque lieu montre son observation la plus récente. Ce qui est jugé inhabituel est un calcul de notre part, à partir des mêmes observations passées que les dates des abreuvoirs. Les lieux personnels ne sont indiqués qu'approximativement. Il n'y a pas de colibris sauvages dans les zones hachurées.</p>
+        <p>Limites des États et des comtés : <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a>. Villes suggérées : <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>), liste abrégée.</p>
+        <p>Les dates des abreuvoirs sont un calcul de notre part à partir de l'<a href="https://doi.org/10.15468/aomfnb" target="_blank" rel="noopener">eBird Observation Dataset</a>, Cornell Lab of Ornithology (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>), téléchargé de GBIF : GBIF.org (28 décembre 2026) GBIF Occurrence Download <a href="https://doi.org/10.15468/dl.6gh4sz" target="_blank" rel="noopener">https://doi.org/10.15468/dl.6gh4sz</a> et <a href="https://doi.org/10.15468/dl.7j42hk" target="_blank" rel="noopener">https://doi.org/10.15468/dl.7j42hk</a>. Le moment de retirer les abreuvoirs vient de <a href="https://www.birdzilla.com/learn/when-hummingbirds-arrive-leave-by-states/" target="_blank" rel="noopener">BirdZilla</a>. Noms français : taxonomie d'eBird.</p>
+        <p>Les photos d'oiseaux viennent de <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>. Chaque photo indique son auteur et sa licence.</p>
+        <p>La recherche de lieux utilise <a href="https://nominatim.org" target="_blank" rel="noopener">Nominatim</a> avec des données © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">les contributeurs d'OpenStreetMap</a>. « Près de moi » est calculé dans votre navigateur et votre position n'est pas envoyée à ce site.</p>
+        <p>Les signalements de problèmes sont conservés chez Cloudflare, où ce site est hébergé, et lus seulement par la personne qui le gère. Nous conservons ce que vous écrivez et l'heure. La vue de la carte et le type de navigateur ne sont ajoutés que si vous cochez la case.</p>
+      </details>
+    </footer>
+  </div>
+</aside>
+
+<dialog id="birds" aria-labelledby="birds-title">
+  <div class="dialog-head"><h2 id="birds-title"></h2><button class="close" type="button">Fermer</button></div>
+  <div id="birds-body" class="dialog-body"></div>
+</dialog>
+
+<dialog id="list" aria-labelledby="list-title">
+  <div class="dialog-head"><h2 id="list-title">Observations à l'écran</h2><button class="close" type="button">Fermer</button></div>
+  <div class="dialog-body">
+    <label class="sort">Trier par <select id="list-sort"><option value="newest">Plus récentes</option><option value="unusual">Inhabituelles d'abord</option><option value="species">Nom de l'espèce</option></select></label>
+    <p id="list-count" role="status"></p>
+    <ul id="list-rows"></ul>
+    <button id="list-more" type="button">En afficher 100 de plus</button>
+  </div>
+</dialog>
+
+<dialog id="state" aria-labelledby="state-title">
+  <div class="dialog-head"><h2 id="state-title">Quand arrivent les colibris : <select id="state-pick" aria-label="État"></select></h2><button class="close" type="button">Fermer</button></div>
+  <div id="state-body" class="dialog-body"><p>Chargement…</p></div>
+</dialog>
+
+<dialog id="help" aria-labelledby="help-title">
+  <div class="dialog-head"><h2 id="help-title">Comment utiliser cette carte</h2><button class="close" type="button">Fermer</button></div>
+  <div class="dialog-body">
+    <p>Chaque oiseau sur la carte est une observation récente d'un colibri signalé sur eBird. Chaque espèce a sa propre couleur.</p>
+
+    <h3>Commencez par votre ville</h3>
+    <p>Tapez votre ville, votre adresse ou votre code postal dans la recherche en haut, ou touchez <b>Près de moi</b> (le symbole de cible sur un téléphone). Vous verrez :</p>
+    <ul>
+      <li>quand installer votre abreuvoir, ou si vous pouvez le garder toute l'année</li>
+      <li>des photos des colibris les plus probables près de chez vous</li>
+      <li>les observations récentes les plus proches et leur distance</li>
+    </ul>
+    <p>Cherchez un pays, un État ou une province pour le voir en entier.</p>
+    <p class="actions"><button id="help-search" class="primary" type="button">Chercher ma ville</button><button id="help-near" type="button">Utiliser ma position</button></p>
+
+    <h3>Explorez les observations</h3>
+    <ul>
+      <li>Cliquez sur un oiseau pour voir l'espèce, la date, le lieu et sa liste eBird.</li>
+      <li>Un oiseau plus grand indique plusieurs observations proches. Zoomez pour les séparer.</li>
+      <li>Un oiseau entouré d'un cercle est inhabituel : il est hors de sa zone habituelle ou de sa saison. Un colibri égaré peut attirer beaucoup de signalements, ceux qui sont proches sont donc réunis en un seul oiseau. Cliquez pour les voir tous.</li>
+      <li>De très près, chaque oiseau affiche son nom.</li>
+      <li><b>Liste des observations à l'écran</b> montre tout ce qui est affiché sous forme de liste, pratique au clavier ou avec un lecteur d'écran.</li>
+      <li><b>Toutes les espèces vues ici</b> montre chaque colibri signalé à cet endroit.</li>
+    </ul>
+
+    <h3>Filtrez ce que vous voyez</h3>
+    <ul>
+      <li>Choisissez jusqu'où remonter, de 3 à 30 jours.</li>
+      <li>Décochez des espèces pour les masquer, ou cliquez sur <b>Seul</b> à côté de l'une d'elles pour ne voir qu'elle.</li>
+      <li>Ouvrez <b>Pays</b> pour aller à l'un d'eux, ou décochez-le pour masquer ses observations.</li>
+    </ul>
+
+    <h3>Changez la carte</h3>
+    <ul>
+      <li>Choisissez entre Simple, Rues, Relief et Satellite. Sur un téléphone, touchez d'abord le bouton des couches, en haut à droite.</li>
+      <li>Cochez <b>Dates des abreuvoirs</b> pour colorer la carte selon le moment de les installer, ou voir où ils peuvent rester toute l'année.</li>
+      <li>Cochez <b>Premières arrivées</b> pour voir quand le premier colibri apparaît d'habitude.</li>
+      <li><b>Par pays</b>, sous le titre, ouvre des pages sur le Canada, Haïti, la Guyane et les Antilles. Le bouton globe, en bas à droite, change la langue.</li>
+      <li>Le bouton soleil ou lune, en bas à droite, passe du clair au sombre. Si vous n'y touchez pas, le site suit votre appareil.</li>
+      <li><b>Copier le lien</b> garde la vue exacte, pour la partager ou y revenir.</li>
+    </ul>
+
+    <h3>Bon à savoir</h3>
+    <ul>
+      <li>Les dates peuvent varier d'une semaine ou deux selon la météo.</li>
+      <li>S'il n'y a pas d'oiseaux dans une région, c'est peut-être simplement que personne n'en a signalé.</li>
+      <li>Les observations se mettent à jour toutes seules. L'heure de la dernière mise à jour est sous le titre.</li>
+      <li>Quelque chose ne va pas, ou vous avez une idée ? <button class="open-report inline" type="button">Signaler un problème</button></li>
+    </ul>
+  </div>
+</dialog>
+
+<dialog id="report" aria-labelledby="report-title">
+  <div class="dialog-head"><h2 id="report-title">Signaler un problème</h2><button class="close" type="button">Fermer</button></div>
+  <div class="dialog-body">
+    <form id="report-form">
+      <label for="report-about">De quoi s'agit-il ?</label>
+      <select id="report-about">
+        <option value="map">La carte ou le site</option>
+        <option value="dates">Dates des abreuvoirs ou des arrivées</option>
+        <option value="sightings">Une observation</option>
+        <option value="idea">Une idée</option>
+        <option value="other">Autre chose</option>
+      </select>
+      <p id="report-ebird" hidden="">Les observations viennent directement d'eBird, nous ne pouvons donc pas les corriger ici. Cliquez sur l'oiseau sur la carte et ouvrez sa liste eBird pour voir l'original.</p>
+      <label for="report-message">Que s'est-il passé ?</label>
+      <textarea id="report-message" rows="6" maxlength="2000" required="" aria-describedby="report-note"></textarea>
+      <p id="report-note">N'indiquez pas de données personnelles. Nous ne pouvons pas répondre.</p>
+      <label class="tick"><input id="report-view" type="checkbox"> Inclure la zone de la carte que je regarde et mon type de navigateur</label>
+      <div class="trap" aria-hidden="true"><label>Website <input id="report-website" tabindex="-1" autocomplete="off"></label></div>
+      <p id="report-error" role="alert"></p>
+      <button id="report-send" class="primary" type="submit">Envoyer</button>
+    </form>
+    <p id="report-thanks" tabindex="-1" hidden="">Merci. Votre message a été envoyé.</p>
+  </div>
+</dialog>
+
+<noscript>Cette carte a besoin de JavaScript.</noscript>
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous"></script>
+<script type="module" src="app.js"></script>
+
+
+</body></html>

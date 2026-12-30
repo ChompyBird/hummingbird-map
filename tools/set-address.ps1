@@ -7,7 +7,7 @@ $utf8 = New-Object Text.UTF8Encoding $false
 $Address = $Address.Trim().TrimEnd('/')
 if ($Address -notmatch '^https://[a-z0-9.-]+$') { throw "SITE_URL should look like https://example.com, not '$Address'." }
 $about = [ordered]@{ '@context' = 'https://schema.org'; '@type' = 'WebSite'; name = 'Hummingbird Map'; url = "$Address/" } | ConvertTo-Json -Compress
-$pages = @(Get-Item (Join-Path $Site 'index.html')) + @(Get-ChildItem (Join-Path $Site 'states'), (Join-Path $Site 'species') -Filter 'index.html' -Recurse | Sort-Object FullName)
+$pages = @(Get-Item (Join-Path $Site 'index.html')) + @(Get-ChildItem (Join-Path $Site 'states'), (Join-Path $Site 'species'), (Join-Path $Site 'countries'), (Join-Path $Site 'es'), (Join-Path $Site 'pt'), (Join-Path $Site 'fr') -Filter 'index.html' -Recurse | Sort-Object FullName)
 $root = (Get-Item $Site).FullName.TrimEnd('\')
 $links = foreach ($page in $pages) {
     $link = $Address + $page.DirectoryName.Substring($root.Length).Replace('\', '/') + '/'
@@ -15,6 +15,8 @@ $links = foreach ($page in $pages) {
     $old = [regex]::Match($text, '<meta property="og:image" content="(\.\./)*preview\.png">').Value
     if (-not $old) { throw "The preview tag was not found in $($page.FullName)." }
     $new = "<link rel=`"canonical`" href=`"$link`">`n<meta property=`"og:url`" content=`"$link`">`n<meta property=`"og:image`" content=`"$Address/preview.png`">"
+    # Links between the languages of a page have to be full addresses.
+    $text = [regex]::Replace($text, '(<link rel="alternate" hreflang="[a-z-]+" href=")(?:\.\./)*', "`${1}$Address/")
     if ($link -eq "$Address/") { $new += "`n<script type=`"application/ld+json`">$about</script>" }
     [IO.File]::WriteAllText($page.FullName, $text.Replace($old, $new), $utf8)
     $link

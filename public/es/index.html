@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<!-- Made from public/index.html by tools/map-local.js. Change it there, not here. -->
+<html lang="es"><head>
+<meta charset="utf-8">
+<base href="../">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de colibríes: avistamientos recientes en América</title>
+<meta name="description" content="Mapa gratis de avistamientos recientes de colibríes, picaflores y chuparrosas en toda América. Busca tu ciudad para ver qué especies hay cerca y cuándo poner tu bebedero.">
+<link rel="alternate" hreflang="en" href="">
+<link rel="alternate" hreflang="es" href="es/">
+<link rel="alternate" hreflang="pt" href="pt/">
+<link rel="alternate" hreflang="fr" href="fr/">
+<link rel="alternate" hreflang="x-default" href="">
+<meta property="og:locale" content="es">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mapa de colibríes">
+<meta property="og:title" content="Mapa de colibríes">
+<meta property="og:description" content="Mira los avistamientos recientes de colibríes en toda América y cuáles hay cerca de ti.">
+<!-- Shared links need the full address of the picture. Publishing fills it in from SITE_URL: see tools/set-address.ps1. -->
+<meta property="og:image" content="preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mapa con colibríes de varios colores">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<script>
+  // Light or dark is settled before anything is drawn: the visitor's own choice, or else the device's.
+  { let chosen; try { chosen = localStorage.getItem("theme"); } catch {}
+    document.documentElement.dataset.theme = chosen ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); }
+</script>
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Colibríes">
+<!-- The private preview needs its cookie to read this file. -->
+<link rel="manifest" href="site.webmanifest" crossorigin="use-credentials">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
+<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin="">
+<link rel="modulepreload" href="app.js">
+<link rel="modulepreload" href="lang.js">
+<link rel="modulepreload" href="words-es.js">
+<link rel="preload" href="names-es.json" as="fetch" crossorigin="">
+<link rel="modulepreload" href="country-links.js">
+<link rel="modulepreload" href="basemap.js">
+<link rel="modulepreload" href="counties.js">
+<link rel="modulepreload" href="birds.js">
+<link rel="modulepreload" href="places.js">
+<link rel="modulepreload" href="feeders.js">
+<link rel="modulepreload" href="thin.js">
+<link rel="modulepreload" href="visitors.js">
+<link rel="modulepreload" href="sample.js">
+
+<link rel="preload" href="hummingbirds.json" as="fetch" crossorigin="">
+<link rel="preload" href="regions.json" as="fetch" crossorigin="">
+<link rel="preload" href="https://tiles.openfreemap.org/styles/positron" as="fetch" crossorigin="">
+</head>
+<body>
+<a id="skip" href="#open-list">Ir a la lista de avistamientos</a>
+<div id="map" role="region" aria-label="Mapa de avistamientos de colibríes"></div>
+
+<div id="finder">
+  <form id="finder-form" role="search">
+    <input id="place" type="search" placeholder="País, ciudad o dirección" aria-label="Busca un país, estado, ciudad o dirección" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list" enterkeyhint="search">
+    <button class="go" type="submit" aria-label="Buscar" title="Buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"></circle><path d="m15.500 15.500 5 5"></path></svg></button>
+    <button id="near-me" type="button" aria-label="Cerca de mí" title="Usar mi ubicación"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path></svg><span>Cerca de mí</span></button>
+  </form>
+  <ul id="suggestions" role="listbox" aria-label="Lugares sugeridos" hidden=""></ul>
+  <button id="place-reopen" type="button" hidden="">Sobre <span></span></button>
+  <div id="place-result" aria-live="polite" hidden=""></div>
+  <button id="more-below" type="button" aria-label="Bajar para ver más" title="Hay más abajo" hidden=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+</div>
+<div id="layers">
+  <button id="layers-toggle" type="button" aria-label="Capas del mapa" title="Capas del mapa" aria-expanded="false" aria-controls="layers-body"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"></path></svg></button>
+  <div id="layers-body">
+    <div id="bases" role="radiogroup" aria-label="Fondo del mapa"></div>
+    <div id="overlays">
+      <label><input id="feeders-on" type="checkbox"> Fechas para bebederos</label>
+      <label><input id="arrivals-on" type="checkbox"> Primeras llegadas</label>
+    </div>
+  </div>
+</div>
+<div id="feeder-key" hidden=""></div>
+
+<div id="tip" hidden="" aria-hidden="true"></div>
+
+<nav id="languages" aria-label="Idioma" hidden="">
+  <a class="language" href="./" lang="en" hreflang="en">English</a>
+  <a class="language" href="es/" lang="es" hreflang="es">Español</a>
+  <a class="language" href="pt/" lang="pt" hreflang="pt">Português</a>
+  <a class="language" href="fr/" lang="fr" hreflang="fr">Français</a>
+  
+</nav>
+
+<aside id="panel" aria-label="Leyenda y filtros">
+  <header>
+    <h1>Mapa de colibríes</h1>
+    <button id="open-help" type="button">Ayuda</button>
+    <button id="collapse" type="button" aria-expanded="true" aria-controls="panel-body">Ocultar</button>
+    <p id="status" role="status">Cargando…</p>
+    <span id="flock" aria-hidden="true"></span>
+    <p id="updated" hidden=""></p>
+    <button id="share" type="button" title="Copiar un enlace a esta vista del mapa">Copiar enlace</button>
+    <nav id="explore" aria-label="Más páginas">
+      <a href="es/paises/" draggable="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500h16v13H4zM4 10.500h16M8 4v4M16 4v4"></path></svg><span>Por país <small>Especies y meses</small></span></a>
+      <a href="states/" draggable="false"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="solid" d="M62 17 L47 23 C45 17 37 16 34 22 C33 24 32.500 26 31.500 28 C27 18 18 9 6 5 C7 18 14 29 26 35 C23 41 18 47 10 55 L17 54 L18 60 C27 55 36 48 41 39 C44 34 47 30 47.500 26 Z"></path></svg><span>Fechas EE. UU. <small>En inglés</small></span></a>
+    </nav>
+  </header>
+
+  <div id="panel-body">
+    <p id="notice" hidden=""></p>
+
+    <fieldset id="days">
+      <legend>Vistos en los últimos</legend>
+      <label><input type="radio" name="days" value="3"><span>3 días</span></label>
+      <label><input type="radio" name="days" value="7"><span>7 días</span></label>
+      <label><input type="radio" name="days" value="14" checked=""><span>14 días</span></label>
+      <label><input type="radio" name="days" value="30"><span>30 días</span></label>
+    </fieldset>
+
+    <button id="open-list" type="button">Lista de avistamientos a la vista</button>
+
+    <details id="places">
+      <summary>Países <span id="places-summary"></span></summary>
+      <input id="country-search" type="search" placeholder="Busca un país" aria-label="Busca un país" autocomplete="off">
+      <div class="pair"><button id="all-countries" type="button">Todos</button><button id="usa-only" type="button">Solo EE. UU.</button></div>
+      <div id="regions"></div>
+      <p id="no-country" hidden="">Ningún país coincide. La lista solo incluye lugares con colibríes.</p>
+    </details>
+
+    <details id="species" open="">
+      <summary><h2 id="legend-title">Especies a la vista</h2></summary>
+      <div class="pair"><button id="show-all" type="button">Mostrar todas</button><button id="hide-all" type="button">Ocultar todas</button></div>
+      <input id="search" type="search" placeholder="Busca una especie" aria-label="Busca una especie">
+      <p id="visitor-key" hidden=""><span></span>Las aves en un círculo están fuera de su zona o época habitual. Los registros cercanos de una se muestran como una sola ave.</p>
+      <ul id="legend"></ul>
+      <p id="empty" hidden=""></p>
+    </details>
+
+    <footer>
+      <p>Avistamientos de <a href="https://ebird.org" target="_blank" rel="noopener">eBird.org</a>. Fechas calculadas con datos de eBird en <a href="https://doi.org/10.15468/dl.7j42hk" target="_blank" rel="noopener">GBIF</a>.</p>
+      <button class="open-report" type="button">Avisar de un problema</button>
+      <details>
+        <summary>Sobre estos datos y tu privacidad</summary>
+        <p>Los avistamientos son de <a href="https://ebird.org" target="_blank" rel="noopener">eBird.org</a>, un proyecto del Cornell Lab of Ornithology. Este sitio no está afiliado a ninguno de los dos ni cuenta con su respaldo. Los avistamientos son solo para uso no comercial, según los <a href="https://www.birds.cornell.edu/home/ebird-data-access-terms-of-use" target="_blank" rel="noopener">términos de uso de datos de eBird</a>.</p>
+        <p>Los avistamientos cercanos de una especie comparten un icono, más grande cuantos más hay; acerca el mapa para separarlos. Cada lugar muestra su avistamiento más reciente. Lo que se considera inusual es un cálculo nuestro con los mismos avistamientos pasados que las fechas para bebederos. Los lugares personales se muestran solo de forma aproximada. En las zonas rayadas no hay colibríes silvestres.</p>
+        <p>Límites de estados y condados: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a>. Ciudades sugeridas: <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener">CC BY 4.0</a>), abreviado.</p>
+        <p>Las fechas para bebederos son un cálculo nuestro a partir del <a href="https://doi.org/10.15468/aomfnb" target="_blank" rel="noopener">eBird Observation Dataset</a>, Cornell Lab of Ornithology (<a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener">CC BY 4.0</a>), descargado de GBIF: GBIF.org (28 de diciembre de 2026) GBIF Occurrence Download <a href="https://doi.org/10.15468/dl.6gh4sz" target="_blank" rel="noopener">https://doi.org/10.15468/dl.6gh4sz</a> y <a href="https://doi.org/10.15468/dl.7j42hk" target="_blank" rel="noopener">https://doi.org/10.15468/dl.7j42hk</a>. Cuándo quitar los bebederos viene de <a href="https://www.birdzilla.com/learn/when-hummingbirds-arrive-leave-by-states/" target="_blank" rel="noopener">BirdZilla</a>. Nombres en español: taxonomía de eBird.</p>
+        <p>Las fotos de aves son de <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>. Cada foto indica su autor y licencia.</p>
+        <p>La búsqueda de lugares usa <a href="https://nominatim.org" target="_blank" rel="noopener">Nominatim</a> con datos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>. "Cerca de mí" se calcula en tu navegador y tu ubicación no se envía a este sitio.</p>
+        <p>Los avisos de problemas se guardan en Cloudflare, donde está alojado este sitio, y solo los lee la persona que lo administra. Guardamos lo que escribes y la hora. La vista del mapa y el tipo de navegador se agregan solo si marcas la casilla.</p>
+      </details>
+    </footer>
+  </div>
+</aside>
+
+<dialog id="birds" aria-labelledby="birds-title">
+  <div class="dialog-head"><h2 id="birds-title"></h2><button class="close" type="button">Cerrar</button></div>
+  <div id="birds-body" class="dialog-body"></div>
+</dialog>
+
+<dialog id="list" aria-labelledby="list-title">
+  <div class="dialog-head"><h2 id="list-title">Avistamientos a la vista</h2><button class="close" type="button">Cerrar</button></div>
+  <div class="dialog-body">
+    <label class="sort">Ordenar por <select id="list-sort"><option value="newest">Más recientes</option><option value="unusual">Primero las inusuales</option><option value="species">Nombre de la especie</option></select></label>
+    <p id="list-count" role="status"></p>
+    <ul id="list-rows"></ul>
+    <button id="list-more" type="button">Mostrar 100 más</button>
+  </div>
+</dialog>
+
+<dialog id="state" aria-labelledby="state-title">
+  <div class="dialog-head"><h2 id="state-title">Cuándo llegan los colibríes a <select id="state-pick" aria-label="Estado"></select></h2><button class="close" type="button">Cerrar</button></div>
+  <div id="state-body" class="dialog-body"><p>Cargando…</p></div>
+</dialog>
+
+<dialog id="help" aria-labelledby="help-title">
+  <div class="dialog-head"><h2 id="help-title">Cómo usar este mapa</h2><button class="close" type="button">Cerrar</button></div>
+  <div class="dialog-body">
+    <p>Cada ave del mapa es un avistamiento reciente de un colibrí registrado en eBird. Cada especie tiene su propio color.</p>
+
+    <h3>Empieza por tu ciudad</h3>
+    <p>Escribe tu ciudad, dirección o código postal en el buscador de arriba, o pulsa <b>Cerca de mí</b> (el símbolo de mira en un teléfono). Verás:</p>
+    <ul>
+      <li>si puedes dejar tu bebedero todo el año, o cuándo ponerlo</li>
+      <li>fotos de los colibríes más probables cerca de ti</li>
+      <li>los avistamientos recientes más cercanos y a qué distancia están</li>
+    </ul>
+    <p>Busca un país o un estado para verlo completo.</p>
+    <p class="actions"><button id="help-search" class="primary" type="button">Buscar mi ciudad</button><button id="help-near" type="button">Usar mi ubicación</button></p>
+
+    <h3>Explora los avistamientos</h3>
+    <ul>
+      <li>Haz clic en un ave para ver la especie, la fecha, el lugar y su lista de eBird.</li>
+      <li>Un ave más grande significa varios avistamientos cercanos. Acerca el mapa para separarlos.</li>
+      <li>Un ave en un círculo es inusual: está fuera de su zona habitual o en una época poco común. Un colibrí perdido puede atraer muchos registros, así que los cercanos se muestran como una sola ave. Haz clic para verlos todos.</li>
+      <li>Al acercarte mucho, cada ave muestra su nombre.</li>
+      <li><b>Lista de avistamientos a la vista</b> muestra todo lo que hay en pantalla como una lista, útil con teclado o lector de pantalla.</li>
+      <li><b>Todas las especies vistas aquí</b> muestra cada colibrí registrado en ese lugar.</li>
+    </ul>
+
+    <h3>Filtra lo que ves</h3>
+    <ul>
+      <li>Elige hasta cuándo mirar atrás, de 3 a 30 días.</li>
+      <li>Desmarca especies para ocultarlas, o pulsa <b>Solo</b> junto a una para verla sola.</li>
+      <li>Abre <b>Países</b> para ir a uno, o desmárcalo para ocultar sus avistamientos.</li>
+    </ul>
+
+    <h3>Cambia el mapa</h3>
+    <ul>
+      <li>Elige entre Sencillo, Calles, Relieve y Satélite. En un teléfono, pulsa antes el botón de capas, arriba a la derecha.</li>
+      <li>Marca <b>Fechas para bebederos</b> para colorear el mapa según cuándo ponerlos, o dónde pueden quedarse todo el año.</li>
+      <li>Marca <b>Primeras llegadas</b> para ver cuándo suele aparecer el primer colibrí.</li>
+      <li><b>Por país</b>, bajo el título, abre páginas con las especies, los lugares y los meses de cada país. El botón del globo, abajo a la derecha, cambia el idioma.</li>
+      <li>El botón de sol o luna, abajo a la derecha, cambia entre claro y oscuro. Si no lo usas, el sitio sigue a tu dispositivo.</li>
+      <li><b>Copiar enlace</b> guarda la vista exacta, para compartirla o volver a ella.</li>
+    </ul>
+
+    <h3>Conviene saber</h3>
+    <ul>
+      <li>Las fechas pueden variar una o dos semanas según el clima.</li>
+      <li>Si no hay aves en una zona, puede ser simplemente que nadie haya registrado ninguna.</li>
+      <li>Los avistamientos se actualizan solos. La hora de la última actualización está bajo el título.</li>
+      <li>¿Algo está mal, o tienes una idea? <button class="open-report inline" type="button">Avisar de un problema</button></li>
+    </ul>
+  </div>
+</dialog>
+
+<dialog id="report" aria-labelledby="report-title">
+  <div class="dialog-head"><h2 id="report-title">Avisar de un problema</h2><button class="close" type="button">Cerrar</button></div>
+  <div class="dialog-body">
+    <form id="report-form">
+      <label for="report-about">¿Sobre qué es?</label>
+      <select id="report-about">
+        <option value="map">El mapa o el sitio</option>
+        <option value="dates">Fechas de bebederos o llegadas</option>
+        <option value="sightings">Un avistamiento</option>
+        <option value="idea">Una idea</option>
+        <option value="other">Otra cosa</option>
+      </select>
+      <p id="report-ebird" hidden="">Los avistamientos vienen directo de eBird, así que no podemos corregirlos aquí. Haz clic en el ave en el mapa y abre su lista de eBird para ver el original.</p>
+      <label for="report-message">¿Qué pasó?</label>
+      <textarea id="report-message" rows="6" maxlength="2000" required="" aria-describedby="report-note"></textarea>
+      <p id="report-note">No incluyas datos personales. No podemos responder.</p>
+      <label class="tick"><input id="report-view" type="checkbox"> Incluir la zona del mapa que estoy viendo y mi tipo de navegador</label>
+      <div class="trap" aria-hidden="true"><label>Website <input id="report-website" tabindex="-1" autocomplete="off"></label></div>
+      <p id="report-error" role="alert"></p>
+      <button id="report-send" class="primary" type="submit">Enviar</button>
+    </form>
+    <p id="report-thanks" tabindex="-1" hidden="">Gracias. Tu mensaje se envió.</p>
+  </div>
+</dialog>
+
+<noscript>Este mapa necesita JavaScript.</noscript>
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous"></script>
+<script type="module" src="app.js"></script>
+
+
+</body></html>

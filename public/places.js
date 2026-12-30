@@ -1,5 +1,7 @@
 // Place lookup and distances. Lookups use OpenStreetMap's free Nominatim service, whose rules are:
 // only on a deliberate search (never while typing), at most one a second, remember answers, show credit.
+import { lang, locale } from "./lang.js";
+
 const remembered = new Map();
 let lastLookup = 0;
 
@@ -16,7 +18,7 @@ export async function findPlaces(text, bounds) {
   lastLookup = Date.now() + Math.max(0, wait);
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
 
-  const query = new URLSearchParams({ q: text, format: "jsonv2", limit: "5", addressdetails: "1" });
+  const query = new URLSearchParams({ q: text, format: "jsonv2", limit: "5", addressdetails: "1", ...(lang !== "en" && { "accept-language": lang }) });
   // Prefer matches near the current view without ruling out the rest of the world.
   const [w, s, e, n] = bounds;
   if (w >= -180 && e <= 180) query.set("viewbox", [w, n, e, s].map((v) => v.toFixed(2)).join());
@@ -55,7 +57,7 @@ export function kilometers(a, b) {
 const usesMiles = /-(US|GB|LR|MM)$/i.test(navigator.language);
 export function formatDistance(km) {
   const n = usesMiles ? km / 1.609344 : km;
-  return `${n < 10 ? n.toFixed(1) : Math.round(n).toLocaleString()} ${usesMiles ? "mi" : "km"}`;
+  return `${n < 10 ? n.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : Math.round(n).toLocaleString(locale)} ${usesMiles ? "mi" : "km"}`;
 }
 
 // The closest sighting of each species, nearest first.

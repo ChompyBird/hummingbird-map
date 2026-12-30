@@ -1,6 +1,7 @@
 // County-by-county arrival maps, one state at a time. The dates are averages of the same surface as the main overlay.
 // Outlines (counties/KS.json and so on): Natural Earth, public domain. Each county is [name, outlines].
 import { BANDS, datesAt, inside, YEAR_ROUND_COLOR } from "./feeders.js";
+import { lang, t } from "./lang.js";
 
 export const STATES = {
   AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut", DE: "Delaware",
@@ -14,9 +15,9 @@ export const STATES = {
 
 const NO_DATES = "#dde3e0";
 const asDate = (day) => new Date(2027, 0, day); // days are counted in an ordinary year
-const text = (day, month = "long") => asDate(day).toLocaleDateString("en-US", { month, day: "numeric" });
+const text = (day, month = "long") => asDate(day).toLocaleDateString(lang === "en" ? "en-US" : lang, { month, day: "numeric" });
 export const day = (n) => text(n);
-export const span = (a, b) => a === b ? text(a) : asDate(a).getMonth() === asDate(b).getMonth() ? `${text(a)}–${asDate(b).getDate()}` : `${text(a)} – ${text(b)}`;
+export const span = (a, b) => a === b ? text(a) : asDate(a).getMonth() === asDate(b).getMonth() ? (lang === "en" ? `${text(a)}–${asDate(b).getDate()}` : `${asDate(a).getDate()}–${text(b)}`) : `${text(a)} – ${text(b)}`;
 
 const read = new Map();
 export function loadCounties(state) {
@@ -74,14 +75,14 @@ export function zones(counties) {
     label: span(from, to), usual: span(Math.min(...own.map((c) => c.usual)), Math.max(...own.map((c) => c.usual))), counties: own,
   }));
   const allYear = counties.filter((c) => c.yearRound), unknown = counties.filter((c) => !c.known && !c.yearRound);
-  if (allYear.length) found.unshift({ color: YEAR_ROUND_COLOR, label: "Up all year", usual: "Some birds are around all year", counties: allYear });
-  if (unknown.length) found.push({ color: NO_DATES, label: "Rarely reported", usual: "", counties: unknown });
+  if (allYear.length) found.unshift({ color: YEAR_ROUND_COLOR, label: t("Up all year"), usual: t("Some birds are around all year"), counties: allYear });
+  if (unknown.length) found.push({ color: NO_DATES, label: t("Rarely reported"), usual: "", counties: unknown });
   return found;
 }
 
-export const describe = (c) => c.yearRound ? `${c.name}: keep a feeder up all year` : !c.known ? `${c.name}: hummingbirds are rarely reported`
-  : `${c.name}: feeders out by ${text(c.out)}, average first arrival ${text(c.usual)}`;
-export const shortDates = (c) => c.yearRound ? ["All year", ""] : c.known ? [text(c.out), text(c.usual)] : ["Rarely reported", ""];
+export const describe = (c) => c.yearRound ? t("{name}: keep a feeder up all year", c) : !c.known ? t("{name}: hummingbirds are rarely reported", c)
+  : t("{name}: feeders out by {out}, average first arrival {usual}", { name: c.name, out: text(c.out), usual: text(c.usual) });
+export const shortDates = (c) => c.yearRound ? [t("All year"), ""] : c.known ? [text(c.out), text(c.usual)] : [t("Rarely reported"), ""];
 
 export const shortName = (name) => name.replace(/ (City and Borough|Census Area|Municipality|County|Parish|Borough)$/, "");
 

@@ -1,6 +1,6 @@
 /* The state and species pages. Colors are the same as in style.css, with the yellow of a feeder for the way to the map. */
-:root { --ink: #17302b; --soft: #55706a; --line: #d5e0dc; --panel: #fbfdfc; --card: #fff; --wash: #edf4f1; --gorget: #b0124f; --on-ink: #fff; --button: #fff; --edge: #b9c9c3; --shade: rgb(23 48 43 / .13); color-scheme: light; }
-:root[data-theme=dark] { --ink: #e3eeea; --soft: #a3b9b2; --line: #3a4d46; --panel: #131d1a; --card: #1b2924; --wash: #25352f; --gorget: #ff8ab2; --on-ink: #12201b; --button: #22322c; --edge: #4d645b; --shade: rgb(0 0 0 / .4); color-scheme: dark; }
+:root { --ink: #17302b; --soft: #55706a; --line: #d5e0dc; --panel: #fbfdfc; --card: #fff; --wash: #edf4f1; --gorget: #b0124f; --on-ink: #fff; --button: #fff; --edge: #b9c9c3; --shade: rgb(23 48 43 / .13); --bare: #e6e9e6; --bare-line: #aab8b1; --rare: #dde3e0; color-scheme: light; }
+:root[data-theme=dark] { --ink: #e3eeea; --soft: #a3b9b2; --line: #3a4d46; --panel: #131d1a; --card: #1b2924; --wash: #25352f; --gorget: #ff8ab2; --on-ink: #12201b; --button: #22322c; --edge: #4d645b; --shade: rgb(0 0 0 / .4); --bare: #25302c; --bare-line: #5f736b; --rare: #44534d; color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { scroll-padding-top: 76px; }
@@ -90,6 +90,14 @@ dd { margin: 4px 0 0; font-size: 24px; line-height: 1.2; font-weight: 750; lette
 .map path.on { fill: none; pointer-events: none; stroke: var(--ink); stroke-width: 2.5; }
 .map path.kept { stroke-width: 4; }
 .country a:hover path { stroke: var(--ink); stroke-width: 2.5; }
+.country a path[style] { stroke-width: .7 !important; }
+.country .edge { fill: none; stroke: none; }
+.country a:hover path.edge { stroke-width: 1.2; }
+.country .none { cursor: default; stroke: var(--bare-line); }
+.country .ground { fill: var(--bare); stroke: none; }
+.country .lines { fill: none; stroke: var(--bare-line); stroke-width: 1.4; }
+.country text.off { fill: var(--soft); }
+.country text.ak { fill: var(--ink); }
 .map text { text-anchor: middle; fill: #17302b; pointer-events: none; }
 .map text.light { fill: #fff; }
 .map rect { fill: #fff; stroke: #17302b; stroke-width: .6; pointer-events: none; }
@@ -107,6 +115,7 @@ th, td { padding: 5px 24px 5px 0; vertical-align: top; }
 .swatch, .key i { display: inline-block; width: 24px; height: 15px; margin-right: 9px; border-radius: 4px; vertical-align: -2px; }
 .key { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 16px 0 10px; }
 .key i { border: 1px solid var(--edge); }
+.key .hatch { background: repeating-linear-gradient(135deg, var(--bare) 0 3px, var(--bare-line) 3px 4.5px); }
 .use-map { margin: 0; text-align: center; }
 
 /* Long lists: a dozen rows, then a search and a button for the rest */
@@ -137,6 +146,7 @@ th, td { padding: 5px 24px 5px 0; vertical-align: top; }
 .strip { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; margin: 7px 0 5px; }
 .strip i { height: 19px; border-radius: 4px; background: var(--wash); color: var(--soft); font-size: 11px; font-style: normal; line-height: 19px; text-align: center; }
 .strip .on { background: #12615c; color: #fff; font-weight: 700; }
+.strip .some { background: #9cccbf; color: #17302b; }
 
 /* Whole cards are links */
 .whole { color: var(--ink); text-decoration: none; }
@@ -155,6 +165,7 @@ li:has(.whole):hover .whole { color: var(--gorget); }
   .told:not(:has(li:nth-child(3))) { grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); }
   .told:not(:has(li:nth-child(3))) li { display: grid; grid-template-columns: 240px 1fr; align-content: start; min-height: 240px; padding: 0 0 14px; }
   .told:not(:has(li:nth-child(3))) .pic { grid-row: 1 / 9; height: 100%; min-height: 240px; aspect-ratio: auto; margin-bottom: -14px; border-bottom: 0; border-right: 6px solid var(--c); }
+  .told:not(:has(li:nth-child(3))) .pic img { height: auto; aspect-ratio: 1; } /* square even beside a long text, so the bird is not cut off */
   .told:not(:has(li:nth-child(3))) h3 { font-size: 21px; }
   .told:not(:has(li:nth-child(3))) p { font-size: 16px; }
 }
@@ -193,7 +204,34 @@ li:has(.whole):hover .whole { color: var(--gorget); }
 .twelve figcaption { margin-top: 5px; font-size: 15px; font-weight: 600; }
 .best { margin-top: 26px; font-size: 19px; }
 
-/* The way to the map, at the end of every page */
+/* Country pages */
+.with-lang { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.langs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.hero .lang { padding: 4px 14px; border: 1px solid rgb(255 255 255 / .45); border-radius: 99px; color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; }
+.hero .lang:hover { background: rgb(255 255 255 / .14); }
+.or span { font-size: 15px; color: #c6ddd6; }
+.places { position: relative; max-width: 960px; margin: 0 auto; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; }
+.places img { display: block; width: 100%; height: auto; }
+.places span { position: absolute; width: 0; height: 0; }
+.places span::before { content: ""; position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border: 2px solid #fff; border-radius: 50%; background: #b0124f; }
+.places b { position: absolute; top: -10px; font-size: 14px; line-height: 20px; font-weight: 700; color: #17302b; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; }
+.places .bare b { display: none; }
+.places .right b { left: 9px; }
+.places .left b { right: 9px; }
+.places .down b { top: 7px; transform: translateX(-50%); }
+.places .up b { bottom: 8px; top: auto; transform: translateX(-50%); }
+.cities { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 14px; }
+.cities > li { position: relative; display: flex; flex-direction: column; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); transition: transform .15s, box-shadow .15s; }
+.cities h3 { font-size: 19px; }
+.cities .many { margin: 0 0 8px; font-weight: 700; color: var(--gorget); }
+.cities ul { list-style: none; margin: 0 0 10px; padding: 0; font-size: 15px; }
+.cities ul li { display: flex; align-items: center; gap: 7px; padding: 2px 0; line-height: 1.3; }
+.cities .mini { width: 20px; height: 20px; }
+.cities .go { margin-top: auto; color: var(--gorget); font-size: 15px; text-decoration: underline; }
+.birds .also { margin-top: 1px; font-size: 14px; font-style: italic; color: var(--soft); }
+.seasons small, .near small { display: block; font-size: 13px; font-weight: 400; color: var(--soft); }
+.seasons small { font-style: italic; }
+.beyond { margin: 26px 0 0; font-size: 18px; }
 .invite { position: relative; overflow: hidden; margin: 64px 0 0; padding: 48px 24px 54px; border-radius: 26px; color: #fff; text-align: center; background: linear-gradient(135deg, #8d0f42, #c4265f); }
 .invite > :not(.flock) { position: relative; }
 .invite h2 { margin: 0 0 8px; font-size: clamp(26px, 4.4vw, 38px); }
@@ -226,8 +264,9 @@ dialog textarea { display: block; width: 100%; margin-bottom: 8px; padding: 8px 
   .wrap { padding: 0 16px; }
   /* Only the logo stays beside the links; the name is in the line below. */
   .brand { font-size: 0; gap: 0; }
-  .top .wrap { gap: 12px; min-height: 56px; }
-  .top nav { gap: 12px; }
+  .top .wrap { gap: 9px; min-height: 56px; }
+  .top nav { gap: 10px; }
+  .top nav span { display: none; }
   .top nav a, .cta.small { font-size: 15px; }
   .cta.small { padding: 7px 12px; }
   .town input { padding-left: 14px; }
@@ -248,5 +287,10 @@ dialog textarea { display: block; width: 100%; margin-bottom: 8px; padding: 8px 
   .birds li > :not(.pic) { margin-left: 11px; margin-right: 11px; }
   .birds h2, .birds h3 { font-size: 16px; }
   .twelve { grid-template-columns: 1fr 1fr; }
+  .places b { font-size: 11px; line-height: 14px; top: -7px; }
+  .places span::before { left: -4px; top: -4px; width: 8px; height: 8px; border-width: 1.5px; }
+  .places .minor b { display: none; }
+  .cities { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cities > li { padding: 13px; }
   .flock { opacity: .35; }
 }

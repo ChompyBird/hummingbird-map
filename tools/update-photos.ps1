@@ -1,5 +1,5 @@
 # Rebuilds public/photos.json: one freely licensed photo per species, from Wikipedia and Wikimedia Commons.
-# Stores links and credits only; the pictures themselves stay on Wikimedia's servers.
+# Stores links and credits only; the pictures themselves stay on Wikimedia's servers, except the ones in photo-picks.json.
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $public = Join-Path (Split-Path $PSScriptRoot) 'public'
@@ -63,8 +63,14 @@ for ($i = 0; $i -lt $files.Count; $i += 50) {
     foreach ($p in $r.pages) { if ($p.imageinfo) { $info[($p.title -replace '^File:' -replace ' ', '_')] = $p.imageinfo[0] } }
 }
 
+# Real photos chosen by hand where Wikipedia has a drawing, a stuffed bird or a map. Their pictures are in public/photos. null: no photo to be had.
+$picks = [IO.File]::ReadAllText("$PSScriptRoot\photo-picks.json") | ConvertFrom-Json
 $out = [ordered]@{}
 foreach ($s in $list) {
+    if ($picks.PSObject.Properties[$s.code]) {
+        if ($picks.($s.code)) { $out[$s.code] = @($picks.($s.code)) }
+        continue
+    }
     $x = if ($fileOf[$s.code]) { $info[($fileOf[$s.code] -replace ' ', '_')] }
     if (-not $x) { continue }
     $by = ConvertTo-Plain $x.extmetadata.Artist.value

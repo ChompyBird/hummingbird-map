@@ -1,5 +1,7 @@
 // The four background maps. All are free, need no key, and must keep their credits:
 // OpenFreeMap (light, streets), AWS Terrain Tiles (relief), EOX Sentinel-2 and USGS (aerial).
+import { lang } from "./lang.js";
+
 export const BASES = { light: "Plain", streets: "Streets", terrain: "Terrain", aerial: "Aerial" };
 
 const LAND = "#f8f6ec", WATER = "#b5dbe0", PARK = "#dfecd2", COUNTRY = "#83948f", STATE = "#b3c0bb";
@@ -27,7 +29,7 @@ const DARK = {
 };
 // Names in English or the Latin alphabet only. Each part of the map waits for the letters its names need, and names
 // in every alphabet took dozens of extra font files when zoomed out.
-const NAME = ["coalesce", ["get", "name_en"], ["get", "name:latin"], ""];
+const NAME = ["coalesce", ["get", lang === "en" ? "name_en" : `name:${lang}`], ["get", "name:latin"], ""];
 const MIN_ZOOM = { park: 6, landuse_residential: 8, label_city: 5, label_city_capital: 5, label_town: 8, label_village: 10.5, water_name_point_label: 4 };
 // Everything inside this line, drawn through open sea, is hummingbird country.
 // Hawaii, Greenland and the Galapagos fall outside it: none has hummingbirds.

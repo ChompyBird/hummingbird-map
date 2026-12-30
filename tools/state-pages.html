@@ -5,11 +5,15 @@
 <meta charset="utf-8">
 <base href="/">
 <pre id="out"></pre>
+<script>for (const kind of ["error", "unhandledrejection"]) addEventListener(kind, (e) => { document.getElementById("out").textContent = `FAILED ${(e.reason ?? e.error ?? e).stack ?? e.message}`; });</script>
 <script type="module">
 import { STATES, countyDates, countyMap, day, describe, hint, loadCounties, shortDates, span, zones } from "/counties.js";
 import { inside, loadFeeders, loadLand, stateFacts } from "/feeders.js";
 import { birdLinks, COLORS } from "/birds.js";
 import { bird, crumbs, esc, flightArt, framed, hero, ICONS, invitation, longList, shape, stateArt, top, townSearch } from "/_build/page-parts.js";
+import { addInsets } from "/_build/insets.js";
+import { countryPages } from "/_build/country-pages.js";
+import { localMaps } from "/_build/map-local.js";
 import { ABOUT, COMMON, speciesPages } from "/_build/species-pages.js";
 
 const json = (file) => fetch(file).then((res) => { if (!res.ok) throw new Error(file); return res.json(); });
@@ -18,16 +22,16 @@ const slug = (name) => name.toLowerCase().replace(/'/g, "").replace(/ /g, "-");
 const between = (a, b) => a === b ? `around ${day(a)}` : `between ${day(a)} and ${day(b)}`;
 const range = (counties, key) => [Math.min(...counties.map((c) => c[key])), Math.max(...counties.map((c) => c[key]))];
 
-function page({ path, title, description, body, script = "" }) {
+function page({ path, title, description, body, script = "", lang = "en", versions = null }) { // versions: { en, es, ... } folders of the same page
   const up = "../".repeat(path.split("/").length - 1);
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-<meta property="og:type" content="article">
+${versions ? [...Object.entries(versions), ["x-default", versions.en]].map(([code, folder]) => `<link rel="alternate" hreflang="${code}" href="${up}${folder}">\n`).join("") : ""}<meta property="og:type" content="article">
 <meta property="og:site_name" content="Hummingbird Map">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
@@ -46,8 +50,8 @@ function page({ path, title, description, body, script = "" }) {
 <link rel="stylesheet" href="${up}states.css">
 </head>
 <body>
-${top(up)}
-${body(up)}
+${top(up, lang)}
+${body(up).replaceAll('src="photos/', `src="${up}photos/`)}
 <script src="${up}pages.js" defer><\/script>
 ${script ? `<script src="${up}${script}" defer><\/script>\n` : ""}</body>
 </html>
@@ -140,7 +144,8 @@ const yearBar = (label, first, last, down) => `<div class="year"><div class="bar
   ? `<i class="soon" style="left:${share(first)};right:${share(366 - last)}"></i><i class="full" style="left:${share(last)};right:${share(366 - down)}"></i>` : '<i class="full" style="left:0;right:0"></i>'}<i id="today" class="today" hidden><span>Today</span></i></div>
 <ol aria-hidden="true">${[..."JFMAMJJASOND"].map((m) => `<li>${m}</li>`).join("")}</ol></div>`;
 
-const files = {}, overview = [];
+const files = {}, overview = [], all = location.search !== "?countries"; // see make-state-pages.ps1 -Countries
+if (all) {
 for (const [code, name] of Object.entries(STATES)) {
   const place = code === "DC" ? "the District of Columbia" : name, short = code === "DC" ? "Washington, DC" : name;
   const kind = { AK: ["borough", "boroughs"], LA: ["parish", "parishes"] }[code] ?? ["county", "counties"];
@@ -274,18 +279,21 @@ ${footer}${one ? "" : `
     name, slug: slug(name), code, rings: feeders.outlines[`US-${code}`],
     average: { name, yearRound: !dated.length || mostly, known: true, out: dated.length ? mean(dated, "out") : 0, usual: dated.length ? mean(dated, "usual") : 0 },
     out: !dated.length || mostly ? "Up all year" : span(...out), usual: !dated.length || mostly ? "Here all year" : span(...usual),
+    counties: code === "AK" ? counties : null,
     note: !both ? "" : mostly ? `in ${some(always.length)}. Elsewhere ${span(...out)}` : `Up all year in ${some(always.length)}`,
     also: both && mostly ? `Elsewhere ${span(...usual)}` : "",
   });
 }
 
-// The whole country, each state in the color of its average date and linked to its page. Alaska and Washington, DC are too far
-// or too small to draw here, and are in the list below.
+// The whole country, each state in the color of its average date and linked to its page. Alaska, colored by
+// borough because it is so large, and Hawaii are drawn smaller in a corner. Washington, DC is too small, and is in the list below.
 const coarse = (rings) => rings.map((ring) => ring.map((p) => p.map((v) => Math.round(v / 0.08) * 0.08)).filter(([x, y], i, all) => !i || x !== all[i - 1][0] || y !== all[i - 1][1])).filter((ring) => ring.length > 3);
 const drawn = overview.filter((o) => o.code !== "AK" && o.code !== "DC").map((o) => ({ ...o.average, rings: coarse(o.rings), page: `${o.slug}/` }));
-const bands = zones(drawn), country = countyMap(bands, null, () => {});
+const alaska = overview.find((o) => o.code === "AK");
+const bands = zones([...drawn, ...alaska.counties]).map((g) => (g.label === "Rarely reported" ? { ...g, color: "var(--rare)" } : g)), states = bands.map((g) => ({ ...g, counties: g.counties.filter((c) => c.page) }));
+const country = countyMap(states, null, () => {});
 country.removeAttribute("role");
-bands.flatMap((g) => g.counties).map((state, i) => [state, country.querySelectorAll("path")[i]]).forEach(([state, path]) => {
+states.flatMap((g) => g.counties).map((state, i) => [state, country.querySelectorAll("path")[i]]).forEach(([state, path]) => {
   const link = document.createElementNS("http://www.w3.org/2000/svg", "a");
   link.setAttribute("href", state.page);
   link.setAttribute("tabindex", "-1");
@@ -293,7 +301,11 @@ bands.flatMap((g) => g.counties).map((state, i) => [state, country.querySelector
   path.append(Object.assign(document.createElementNS("http://www.w3.org/2000/svg", "title"), { textContent: state.yearRound ? `${state.name}: some hummingbirds stay all year` : `${state.name}: feeders out by ${day(state.out)} on average` }));
   link.append(path);
 });
-const bandOf = new Map(bands.flatMap((g) => g.counties.map((c) => [c.name, g.color])));
+addInsets(country, {
+  outline: alaska.rings, page: "alaska/", title: "Alaska: hummingbirds are mostly in the south",
+  boroughs: bands.flatMap((g) => g.counties.filter((c) => !c.page).map((c) => ({ rings: c.rings, color: g.color }))),
+});
+const bandOf = new Map(states.flatMap((g) => g.counties.map((c) => [c.name, g.color])));
 
 files["states/index.html"] = page({
   path: "states/index.html", title: "When Do Hummingbirds Arrive? Dates for Every State",
@@ -309,11 +321,13 @@ ${townSearch(up)}
 <div class="wrap">
 <section class="card lift">
 <h2>Follow them north</h2>
-<p class="soft">Press a state to open its page. Colors show when to put feeders out, averaged across the state.</p>
+<p class="soft">Press a state to open its page. Colors show when to put feeders out, averaged across the state. Alaska is colored by borough.</p>
 <div class="map country" aria-hidden="true">${new XMLSerializer().serializeToString(country).replace(/ xmlns="http:\/\/www.w3.org\/2000\/svg"/g, "")}</div>
 ${country.numbered.length ? `<p class="numbered">${country.numbered.map((text) => `<span>${esc(text)}</span>`).join(" ")}</p>` : ""}
-<p class="key">${bands.map((g) => `<span><i style="background:${g.color}"></i>${esc(g.label)}</span>`).join(" ")}</p>
+<p class="key">${bands.map((g) => `<span><i style="background:${g.color}"></i>${esc(g.label)}</span>`).join(" ")} <span><i class="hatch"></i>No wild hummingbirds</span></p>
 </section>
+
+<p class="beyond">Outside the United States? See <a href="${up}countries/canada/">dates for Canada</a>, <a href="${up}countries/">hummingbirds in other countries</a> or the site <a href="${up}es/" lang="es" hreflang="es">en español</a>, <a href="${up}pt/" lang="pt" hreflang="pt">em português</a> or <a href="${up}fr/" lang="fr" hreflang="fr">en français</a>.</p>
 
 <h2>Find your state</h2>
 <p class="soft">Ranges run from a state's earliest county to its latest. Dates can vary by a week or two depending on weather. Hawaii has no wild hummingbirds.</p>
@@ -329,6 +343,9 @@ ${footer}`,
 });
 
 Object.assign(files, await speciesPages({ page, footer, slug, feeders, land: await loadLand(), inside, species, photos, birdLinks, json }));
+}
+Object.assign(files, await countryPages({ page, footer, slug, feeders, land: await loadLand(), birds, photos, json, about: ABOUT }));
+Object.assign(files, localMaps(home));
 
 // Handed over compressed, because it is a lot of text.
 const packed = await new Response(new Blob([JSON.stringify(files)]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();

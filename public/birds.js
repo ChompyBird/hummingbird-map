@@ -1,4 +1,4 @@
-// Photos and links for each species. Photos are freely licensed, from Wikimedia Commons, and must keep their credit.
+// Photos and links for each species. Photos are freely licensed, from Wikimedia Commons and iNaturalist, and must keep their credit.
 // photos.json holds [picture, credit page, author, licence] per species; rebuild it with tools/update-photos.ps1.
 let ready;
 export const loadPhotos = () => (ready ??= fetch("photos.json").then((res) => {
@@ -35,7 +35,17 @@ export const COLORS = {
 // Where to hold each photo when it is cut to a square, so the whole bird stays in it.
 export const FRAMING = {
   rthhum: "50% 100%", annhum: "12% 50%", rufhum: "42% 50%", allhum: "50% 85%", brthum: "60% 50%", coshum: "48% 50%", brbhum: "50% 50%",
-  calhum: "14% 50%", bubhum: "59% 50%", maghum1: "67% 50%", vichum: "50% 60%", luchum: "50% 70%", buthum: "50% 100%",
+  calhum: "14% 50%", bubhum: "59% 50%", maghum1: "67% 50%", vichum: "50% 72%", luchum: "50% 70%",
+  andeme1: "90% 50%", andhil3: "10% 50%", blainc1: "80% 50%", buwsta1: "60% 50%", cither1: "80% 50%", colinc1: "20% 50%",
+  fietop1: "50% 100%", gybsab1: "60% 50%", greher1: "80% 50%", gnbman: "70% 50%", antman2: "70% 50%", hobher2: "75% 50%",
+  inawoo2: "50% 0%", jamman1: "75% 50%", lesvio1: "65% 50%", giahum2: "100% 50%", gybsab4: "24% 50%", pabher1: "35% 50%", rubher: "55% 50%",
+  scther1: "85% 50%", spthum1: "80% 50%", spehum1: "35% 50%", tufcoq1: "20% 50%", swthum1: "50% 100%", tolblo1: "85% 50%",
+  tousun1: "50% 73%", vepcor1: "20% 50%", vifbri1: "50% 57%", whbeme1: "90% 50%", whbhum1: "50% 15%", whceme1: "50% 60%",
+  whccoq1: "80% 50%", wictho2: "35% 50%", caneme1: "15% 50%", dushum1: "85% 50%", glbeme1: "70% 50%", berhum: "50% 75%",
 };
-// Too tall for a square, so it is shown whole with this color beside it.
-export const WHOLE = { buthum: "#ece7cf" };
+// Too tall or wide for a square, so these are shown whole with this color beside them, close to that of the picture's edges.
+export const WHOLE = {
+  buthum: "#ece7cf", blttra1: "#c3ad8c", boorat2: "#a5a385", braeme2: "#fff", coheme1: "#475038", empbri1: "#eee7d6", giahum3: "#788522",
+  gobsta4: "#8ba28d", grcbri1: "#b4b2b1", hoapuf1: "#a7ad8b", horsun2: "#97983f", koeher1: "#808544", lotsyl1: "#77a069", plbeme1: "#a4af9d",
+  amahum1: "#a68a47", vereme1: "#34331b", ruccoq1: "#5f6732", grepuf1: "#496d1e", antman3: "#94948e", retcom1: "#444", scthum1: "#fcfefe", shisun1: "#555e44", tutpuf1: "#eceee5", vitsyl1: "#90a275", weseme1: "#c3d07a", tabher1: "#4b6825",
+};

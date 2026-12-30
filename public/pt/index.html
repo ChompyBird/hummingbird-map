@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<!-- Made from public/index.html by tools/map-local.js. Change it there, not here. -->
+<html lang="pt"><head>
+<meta charset="utf-8">
+<base href="../">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de beija-flores: avistamentos recentes no Brasil e nas Américas</title>
+<meta name="description" content="Mapa gratuito de avistamentos recentes de beija-flores no Brasil e em todas as Américas. Busque sua cidade para ver quais espécies estão por perto e como cuidar do seu bebedouro.">
+<link rel="alternate" hreflang="en" href="">
+<link rel="alternate" hreflang="es" href="es/">
+<link rel="alternate" hreflang="pt" href="pt/">
+<link rel="alternate" hreflang="fr" href="fr/">
+<link rel="alternate" hreflang="x-default" href="">
+<meta property="og:locale" content="pt">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mapa de beija-flores">
+<meta property="og:title" content="Mapa de beija-flores">
+<meta property="og:description" content="Veja os avistamentos recentes de beija-flores em todas as Américas e quais estão perto de você.">
+<!-- Shared links need the full address of the picture. Publishing fills it in from SITE_URL: see tools/set-address.ps1. -->
+<meta property="og:image" content="preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mapa com beija-flores de várias cores">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<script>
+  // Light or dark is settled before anything is drawn: the visitor's own choice, or else the device's.
+  { let chosen; try { chosen = localStorage.getItem("theme"); } catch {}
+    document.documentElement.dataset.theme = chosen ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); }
+</script>
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Beija-flores">
+<!-- The private preview needs its cookie to read this file. -->
+<link rel="manifest" href="site.webmanifest" crossorigin="use-credentials">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
+<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin="">
+<link rel="modulepreload" href="app.js">
+<link rel="modulepreload" href="lang.js">
+<link rel="modulepreload" href="words-pt.js">
+<link rel="preload" href="names-pt.json" as="fetch" crossorigin="">
+<link rel="modulepreload" href="country-links.js">
+<link rel="modulepreload" href="basemap.js">
+<link rel="modulepreload" href="counties.js">
+<link rel="modulepreload" href="birds.js">
+<link rel="modulepreload" href="places.js">
+<link rel="modulepreload" href="feeders.js">
+<link rel="modulepreload" href="thin.js">
+<link rel="modulepreload" href="visitors.js">
+<link rel="modulepreload" href="sample.js">
+
+<link rel="preload" href="hummingbirds.json" as="fetch" crossorigin="">
+<link rel="preload" href="regions.json" as="fetch" crossorigin="">
+<link rel="preload" href="https://tiles.openfreemap.org/styles/positron" as="fetch" crossorigin="">
+</head>
+<body>
+<a id="skip" href="#open-list">Ir para a lista de avistamentos</a>
+<div id="map" role="region" aria-label="Mapa de avistamentos de beija-flores"></div>
+
+<div id="finder">
+  <form id="finder-form" role="search">
+    <input id="place" type="search" placeholder="País, cidade ou endereço" aria-label="Busque um país, estado, cidade ou endereço" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list" enterkeyhint="search">
+    <button class="go" type="submit" aria-label="Buscar" title="Buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"></circle><path d="m15.500 15.500 5 5"></path></svg></button>
+    <button id="near-me" type="button" aria-label="Perto de mim" title="Usar minha localização"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path></svg><span>Perto de mim</span></button>
+  </form>
+  <ul id="suggestions" role="listbox" aria-label="Lugares sugeridos" hidden=""></ul>
+  <button id="place-reopen" type="button" hidden="">Sobre <span></span></button>
+  <div id="place-result" aria-live="polite" hidden=""></div>
+  <button id="more-below" type="button" aria-label="Role para ver mais" title="Mais abaixo" hidden=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+</div>
+<div id="layers">
+  <button id="layers-toggle" type="button" aria-label="Camadas do mapa" title="Camadas do mapa" aria-expanded="false" aria-controls="layers-body"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"></path></svg></button>
+  <div id="layers-body">
+    <div id="bases" role="radiogroup" aria-label="Fundo do mapa"></div>
+    <div id="overlays">
+      <label><input id="feeders-on" type="checkbox"> Datas dos bebedouros</label>
+      <label><input id="arrivals-on" type="checkbox"> Primeiras chegadas</label>
+    </div>
+  </div>
+</div>
+<div id="feeder-key" hidden=""></div>
+
+<div id="tip" hidden="" aria-hidden="true"></div>
+
+<nav id="languages" aria-label="Idioma" hidden="">
+  <a class="language" href="./" lang="en" hreflang="en">English</a>
+  <a class="language" href="es/" lang="es" hreflang="es">Español</a>
+  <a class="language" href="pt/" lang="pt" hreflang="pt">Português</a>
+  <a class="language" href="fr/" lang="fr" hreflang="fr">Français</a>
+  
+</nav>
+
+<aside id="panel" aria-label="Legenda e filtros">
+  <header>
+    <h1>Mapa de beija-flores</h1>
+    <button id="open-help" type="button">Ajuda</button>
+    <button id="collapse" type="button" aria-expanded="true" aria-controls="panel-body">Ocultar</button>
+    <p id="status" role="status">Carregando…</p>
+    <span id="flock" aria-hidden="true"></span>
+    <p id="updated" hidden=""></p>
+    <button id="share" type="button" title="Copiar um link para esta vista do mapa">Copiar link</button>
+    <nav id="explore" aria-label="Mais páginas">
+      <a href="pt/brasil/" draggable="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500h16v13H4zM4 10.500h16M8 4v4M16 4v4"></path></svg><span>No Brasil <small>Espécies e meses</small></span></a>
+      <a href="states/" draggable="false"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="solid" d="M62 17 L47 23 C45 17 37 16 34 22 C33 24 32.500 26 31.500 28 C27 18 18 9 6 5 C7 18 14 29 26 35 C23 41 18 47 10 55 L17 54 L18 60 C27 55 36 48 41 39 C44 34 47 30 47.500 26 Z"></path></svg><span>Datas nos EUA <small>Em inglês</small></span></a>
+    </nav>
+  </header>
+
+  <div id="panel-body">
+    <p id="notice" hidden=""></p>
+
+    <fieldset id="days">
+      <legend>Vistos nos últimos</legend>
+      <label><input type="radio" name="days" value="3"><span>3 dias</span></label>
+      <label><input type="radio" name="days" value="7"><span>7 dias</span></label>
+      <label><input type="radio" name="days" value="14" checked=""><span>14 dias</span></label>
+      <label><input type="radio" name="days" value="30"><span>30 dias</span></label>
+    </fieldset>
+
+    <button id="open-list" type="button">Lista de avistamentos à vista</button>
+
+    <details id="places">
+      <summary>Países <span id="places-summary"></span></summary>
+      <input id="country-search" type="search" placeholder="Busque um país" aria-label="Busque um país" autocomplete="off">
+      <div class="pair"><button id="all-countries" type="button">Todos</button><button id="usa-only" type="button">Só os EUA</button></div>
+      <div id="regions"></div>
+      <p id="no-country" hidden="">Nenhum país encontrado. A lista inclui só lugares com beija-flores.</p>
+    </details>
+
+    <details id="species" open="">
+      <summary><h2 id="legend-title">Espécies à vista</h2></summary>
+      <div class="pair"><button id="show-all" type="button">Mostrar todas</button><button id="hide-all" type="button">Ocultar todas</button></div>
+      <input id="search" type="search" placeholder="Busque uma espécie" aria-label="Busque uma espécie">
+      <p id="visitor-key" hidden=""><span></span>As aves em um círculo estão fora de sua área ou época habitual. Registros próximos de uma delas aparecem como uma só ave.</p>
+      <ul id="legend"></ul>
+      <p id="empty" hidden=""></p>
+    </details>
+
+    <footer>
+      <p>Avistamentos do <a href="https://ebird.org" target="_blank" rel="noopener">eBird.org</a>. Datas calculadas com dados do eBird no <a href="https://doi.org/10.15468/dl.7j42hk" target="_blank" rel="noopener">GBIF</a>.</p>
+      <button class="open-report" type="button">Avisar de um problema</button>
+      <details>
+        <summary>Sobre estes dados e sua privacidade</summary>
+        <p>Os avistamentos são do <a href="https://ebird.org" target="_blank" rel="noopener">eBird.org</a>, um projeto do Cornell Lab of Ornithology. Este site não é afiliado a nenhum dos dois nem tem o apoio deles. Os avistamentos são apenas para uso não comercial, conforme os <a href="https://www.birds.cornell.edu/home/ebird-data-access-terms-of-use" target="_blank" rel="noopener">termos de uso de dados do eBird</a>.</p>
+        <p>Avistamentos próximos de uma espécie dividem um ícone, maior quanto mais houver; aproxime o mapa para separá-los. Cada local mostra seu avistamento mais recente. O que é considerado incomum é um cálculo nosso com os mesmos avistamentos passados das datas dos bebedouros. Locais pessoais aparecem só de forma aproximada. Nas áreas hachuradas não há beija-flores silvestres.</p>
+        <p>Limites de estados e condados: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a>. Cidades sugeridas: <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY 4.0</a>), abreviado.</p>
+        <p>As datas dos bebedouros são um cálculo nosso a partir do <a href="https://doi.org/10.15468/aomfnb" target="_blank" rel="noopener">eBird Observation Dataset</a>, Cornell Lab of Ornithology (<a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY 4.0</a>), baixado do GBIF: GBIF.org (28 de dezembro de 2026) GBIF Occurrence Download <a href="https://doi.org/10.15468/dl.6gh4sz" target="_blank" rel="noopener">https://doi.org/10.15468/dl.6gh4sz</a> e <a href="https://doi.org/10.15468/dl.7j42hk" target="_blank" rel="noopener">https://doi.org/10.15468/dl.7j42hk</a>. Quando retirar os bebedouros vem do <a href="https://www.birdzilla.com/learn/when-hummingbirds-arrive-leave-by-states/" target="_blank" rel="noopener">BirdZilla</a>. Nomes em português: taxonomia do eBird.</p>
+        <p>As fotos de aves são do <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>. Cada foto indica o autor e a licença.</p>
+        <p>A busca de lugares usa o <a href="https://nominatim.org" target="_blank" rel="noopener">Nominatim</a> com dados © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores do OpenStreetMap</a>. "Perto de mim" é calculado no seu navegador e sua localização não é enviada a este site.</p>
+        <p>Os avisos de problemas ficam guardados na Cloudflare, onde este site está hospedado, e só são lidos por quem o administra. Guardamos o que você escreve e a hora. A vista do mapa e o tipo de navegador só são incluídos se você marcar a caixa.</p>
+      </details>
+    </footer>
+  </div>
+</aside>
+
+<dialog id="birds" aria-labelledby="birds-title">
+  <div class="dialog-head"><h2 id="birds-title"></h2><button class="close" type="button">Fechar</button></div>
+  <div id="birds-body" class="dialog-body"></div>
+</dialog>
+
+<dialog id="list" aria-labelledby="list-title">
+  <div class="dialog-head"><h2 id="list-title">Avistamentos à vista</h2><button class="close" type="button">Fechar</button></div>
+  <div class="dialog-body">
+    <label class="sort">Ordenar por <select id="list-sort"><option value="newest">Mais recentes</option><option value="unusual">Incomuns primeiro</option><option value="species">Nome da espécie</option></select></label>
+    <p id="list-count" role="status"></p>
+    <ul id="list-rows"></ul>
+    <button id="list-more" type="button">Mostrar mais 100</button>
+  </div>
+</dialog>
+
+<dialog id="state" aria-labelledby="state-title">
+  <div class="dialog-head"><h2 id="state-title">Quando os beija-flores chegam: <select id="state-pick" aria-label="Estado"></select></h2><button class="close" type="button">Fechar</button></div>
+  <div id="state-body" class="dialog-body"><p>Carregando…</p></div>
+</dialog>
+
+<dialog id="help" aria-labelledby="help-title">
+  <div class="dialog-head"><h2 id="help-title">Como usar este mapa</h2><button class="close" type="button">Fechar</button></div>
+  <div class="dialog-body">
+    <p>Cada ave no mapa é um avistamento recente de um beija-flor registrado no eBird. Cada espécie tem sua própria cor.</p>
+
+    <h3>Comece pela sua cidade</h3>
+    <p>Digite sua cidade, endereço ou CEP na busca acima, ou toque em <b>Perto de mim</b> (o símbolo de mira no celular). Você verá:</p>
+    <ul>
+      <li>se pode deixar o bebedouro o ano todo, ou quando colocá-lo</li>
+      <li>fotos dos beija-flores mais prováveis perto de você</li>
+      <li>os avistamentos recentes mais próximos e a que distância estão</li>
+    </ul>
+    <p>Busque um país ou estado para vê-lo por inteiro.</p>
+    <p class="actions"><button id="help-search" class="primary" type="button">Buscar minha cidade</button><button id="help-near" type="button">Usar minha localização</button></p>
+
+    <h3>Explore os avistamentos</h3>
+    <ul>
+      <li>Clique em uma ave para ver a espécie, a data, o local e a lista do eBird.</li>
+      <li>Uma ave maior indica vários avistamentos próximos. Aproxime o mapa para separá-los.</li>
+      <li>Uma ave em um círculo é incomum: está fora de sua área habitual ou em uma época rara. Um beija-flor perdido pode atrair muitos registros, por isso os próximos aparecem como uma só ave. Clique para ver todos.</li>
+      <li>Bem de perto, cada ave mostra seu nome.</li>
+      <li><b>Lista de avistamentos à vista</b> mostra tudo o que está na tela como uma lista, útil com teclado ou leitor de tela.</li>
+      <li><b>Todas as espécies vistas aqui</b> mostra cada beija-flor registrado naquele local.</li>
+    </ul>
+
+    <h3>Filtre o que você vê</h3>
+    <ul>
+      <li>Escolha até quando olhar para trás, de 3 a 30 dias.</li>
+      <li>Desmarque espécies para ocultá-las, ou clique em <b>Só</b> ao lado de uma para vê-la sozinha.</li>
+      <li>Abra <b>Países</b> para ir até um deles, ou desmarque-o para ocultar seus avistamentos.</li>
+    </ul>
+
+    <h3>Mude o mapa</h3>
+    <ul>
+      <li>Escolha entre Simples, Ruas, Relevo e Satélite. No celular, toque antes no botão de camadas, no alto à direita.</li>
+      <li>Marque <b>Datas dos bebedouros</b> para colorir o mapa conforme a época de colocá-los, ou onde podem ficar o ano todo.</li>
+      <li>Marque <b>Primeiras chegadas</b> para ver quando o primeiro beija-flor costuma aparecer.</li>
+      <li><b>No Brasil</b>, abaixo do título, abre uma página com as espécies, os lugares e os meses no país. O botão do globo, embaixo à direita, muda o idioma.</li>
+      <li>O botão de sol ou lua, embaixo à direita, alterna entre claro e escuro. Se você não o usar, o site segue o seu aparelho.</li>
+      <li><b>Copiar link</b> guarda a vista exata, para compartilhar ou voltar a ela.</li>
+    </ul>
+
+    <h3>Bom saber</h3>
+    <ul>
+      <li>As datas podem variar uma ou duas semanas conforme o clima.</li>
+      <li>Se não há aves em uma área, pode ser simplesmente que ninguém tenha registrado nenhuma.</li>
+      <li>Os avistamentos se atualizam sozinhos. A hora da última atualização está abaixo do título.</li>
+      <li>Algo errado, ou tem uma ideia? <button class="open-report inline" type="button">Avisar de um problema</button></li>
+    </ul>
+  </div>
+</dialog>
+
+<dialog id="report" aria-labelledby="report-title">
+  <div class="dialog-head"><h2 id="report-title">Avisar de um problema</h2><button class="close" type="button">Fechar</button></div>
+  <div class="dialog-body">
+    <form id="report-form">
+      <label for="report-about">É sobre o quê?</label>
+      <select id="report-about">
+        <option value="map">O mapa ou o site</option>
+        <option value="dates">Datas de bebedouros ou chegadas</option>
+        <option value="sightings">Um avistamento</option>
+        <option value="idea">Uma ideia</option>
+        <option value="other">Outra coisa</option>
+      </select>
+      <p id="report-ebird" hidden="">Os avistamentos vêm direto do eBird, por isso não podemos corrigi-los aqui. Clique na ave no mapa e abra a lista do eBird para ver o original.</p>
+      <label for="report-message">O que aconteceu?</label>
+      <textarea id="report-message" rows="6" maxlength="2000" required="" aria-describedby="report-note"></textarea>
+      <p id="report-note">Não inclua dados pessoais. Não podemos responder.</p>
+      <label class="tick"><input id="report-view" type="checkbox"> Incluir a área do mapa que estou vendo e meu tipo de navegador</label>
+      <div class="trap" aria-hidden="true"><label>Website <input id="report-website" tabindex="-1" autocomplete="off"></label></div>
+      <p id="report-error" role="alert"></p>
+      <button id="report-send" class="primary" type="submit">Enviar</button>
+    </form>
+    <p id="report-thanks" tabindex="-1" hidden="">Obrigado. Sua mensagem foi enviada.</p>
+  </div>
+</dialog>
+
+<noscript>Este mapa precisa de JavaScript.</noscript>
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous"></script>
+<script type="module" src="app.js"></script>
+
+
+</body></html>

@@ -11,9 +11,16 @@ export const ICONS = {
 export const bird = (color) => `<svg class="mini" viewBox="0 0 64 64" aria-hidden="true"><path fill="${color}" d="${BIRD}"/></svg>`;
 
 // The bar at the top of every page.
-export const top = (up) => `<a class="skip" href="#main">Skip to the page</a>
+// Pages in another language link to the others in it: the dates by state and the species pages are in English.
+export const BRAND = { en: "Hummingbird Map", es: "Mapa de colibríes", pt: "Mapa de beija-flores", fr: "Carte des colibris" };
+export const LANGUAGES = { en: "English", es: "Español", pt: "Português", fr: "Français" };
+const BAR = { es: ["Ir al contenido", "Principal", "paises", "Países", "Abrir el mapa"], pt: ["Ir para o conteúdo", "Principal", "brasil", "Brasil", "Abrir o mapa"], fr: ["Aller au contenu", "Principal", "pays", "Pays", "Ouvrir la carte"] };
+export const top = (up, lang = "en") => BAR[lang] ? `<a class="skip" href="#main">${BAR[lang][0]}</a>
+<header class="top"><div class="wrap"><a class="brand" href="${up}${lang}/">${BRAND[lang]}</a>
+<nav aria-label="${BAR[lang][1]}"><a href="${up}${lang}/${BAR[lang][2]}/">${BAR[lang][3]}</a></nav>
+<a class="cta small" href="${up}${lang}/">${BAR[lang][4]}</a></div></header>` : `<a class="skip" href="#main">Skip to the page</a>
 <header class="top"><div class="wrap"><a class="brand" href="${up}">Hummingbird Map</a>
-<nav aria-label="Main"><a href="${up}states/">Dates by state</a><a href="${up}species/">Species</a></nav>
+<nav aria-label="Main"><a href="${up}states/">Dates<span> by state</span></a><a href="${up}species/">Species</a><a href="${up}countries/">Countries</a></nav>
 <a class="cta small" href="${up}">Open the map</a></div></header>`;
 
 // "Hummingbird Map / Dates by state / Kansas"
@@ -57,27 +64,28 @@ export function shape(rings, width, height, step = 1) {
 }
 
 // A state's shape with the birds to expect there flying around it.
-export function stateArt(rings, codes) {
+export function stateArt(rings, codes, colorOf = new Map()) { // colorOf: for birds without a color of their own in birds.js
   const spots = [[238, 8, 118, 0], [4, 150, 92, 1], [292, 176, 74, 0], [30, 18, 62, 0]];
-  const colors = [...codes, ...["rthhum", "rufhum", "brbhum", "allhum"].filter((c) => !codes.includes(c))].slice(0, codes.length > 2 ? 4 : 3).map((c) => COLORS[c]);
+  const colors = [...codes, ...["rthhum", "rufhum", "brbhum", "allhum"].filter((c) => !codes.includes(c))].slice(0, codes.length > 2 ? 4 : 3).map((c) => COLORS[c] ?? colorOf.get(c));
   return `<svg class="art" viewBox="0 0 400 290" aria-hidden="true"><path class="land" transform="translate(50 30)" d="${shape(rings, 300, 230)}"/><path class="trail" d="M20 280C90 230 60 170 150 176S230 120 262 84"/>
 ${colors.map((color, i) => { const [x, y, size, left] = spots[i]; return `<g transform="translate(${left ? x + size : x} ${y}) scale(${(left ? -1 : 1) * size / 64} ${size / 64})"><path class="fly" style="animation-delay:${-0.8 * i}s" fill="${color}" d="${BIRD}"/></g>`; }).join("")}</svg>`;
 }
 // A flight of birds in every color.
-export const flightArt = (codes) => {
+export const flightArt = (codes, colorOf = new Map()) => {
   const spots = [[250, 6, 104, 0], [150, 70, 84, 0], [292, 116, 74, 0], [62, 150, 72, 0], [196, 172, 62, 0], [8, 40, 54, 0], [116, 8, 48, 0], [330, 206, 50, 0], [104, 228, 46, 0], [10, 222, 40, 0]];
-  return `<svg class="art" viewBox="0 0 400 290" aria-hidden="true"><path class="trail" d="M0 288C60 210 130 260 180 190S250 130 300 60"/>${codes.slice(0, spots.length).map((code, i) => { const [x, y, size] = spots[i]; return `<g transform="translate(${x} ${y}) scale(${size / 64})"><path class="fly" style="animation-delay:${-0.6 * i}s" fill="${COLORS[code]}" d="${BIRD}"/></g>`; }).join("")}</svg>`;
+  return `<svg class="art" viewBox="0 0 400 290" aria-hidden="true"><path class="trail" d="M0 288C60 210 130 260 180 190S250 130 300 60"/>${codes.slice(0, spots.length).map((code, i) => { const [x, y, size] = spots[i]; return `<g transform="translate(${x} ${y}) scale(${size / 64})"><path class="fly" style="animation-delay:${-0.6 * i}s" fill="${COLORS[code] ?? colorOf.get(code)}" d="${BIRD}"/></g>`; }).join("")}</svg>`;
 };
 
 // A photo in a square with the whole bird in it.
 export const framed = (code, photo, alt) => `<div class="pic"${WHOLE[code] ? ` style="background:${WHOLE[code]}"` : ""}>${photo ? `<img src="${esc(photo[0])}" alt="${esc(alt)}" loading="lazy" width="320" height="320" style="${WHOLE[code] ? "object-fit:contain" : `object-position:${FRAMING[code] ?? "50% 50%"}`}">` : bird(COLORS[code])}</div>`;
 
 // A list that starts with a dozen rows, and opens or narrows on request. Every row is always in the page. Rows are [name, html].
-export function longList(rows, one, many, className) {
+// `words` replaces the English around it, for pages in another language.
+export function longList(rows, one, many, className, words = { find: `Find ${one}`, start: "Start typing a name", all: `Show all ${rows.length} ${many}` }) {
   const long = rows.length > 15, id = `find-${className}`;
-  return `<div class="long${long ? " short" : ""}">
-${long ? `<div class="find"><label for="${id}">Find ${esc(one)}</label><input id="${id}" type="search" placeholder="Start typing a name" autocomplete="off"><span class="said" role="status"></span></div>\n` : ""}<ul class="${className}">
+  return `<div class="long${long ? " short" : ""}"${words.less ? ` data-less="${esc(words.less)}" data-found="${esc(words.found)}" data-none="${esc(words.none)}"` : ""}>
+${long ? `<div class="find"><label for="${id}">${esc(words.find)}</label><input id="${id}" type="search" placeholder="${esc(words.start)}" autocomplete="off"><span class="said" role="status"></span></div>\n` : ""}<ul class="${className}">
 ${rows.map(([name, html]) => `<li data-name="${esc(name)}">${html}</li>`).join("\n")}
 </ul>
-${long ? `<button class="more" type="button" aria-expanded="false" data-all="Show all ${rows.length} ${esc(many)}">Show all ${rows.length} ${esc(many)}</button>` : ""}</div>`;
+${long ? `<button class="more" type="button" aria-expanded="false" data-all="${esc(words.all)}">${esc(words.all)}</button>` : ""}</div>`;
 }

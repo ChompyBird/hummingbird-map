@@ -1,7 +1,9 @@
 import { BASES, loadStyle } from "./basemap.js";
-import { BIRD, birdLinks, birdPage, COLORS, FRAMING, loadPhotos } from "./birds.js";
+import { BIRD, birdLinks, birdPage, COLORS, FRAMING, WHOLE, loadPhotos } from "./birds.js";
 import { countyDates, countyMap, describe, hint, loadCounties, shortDates, STATES, zones } from "./counties.js";
 import { CORNERS, OVERLAYS, feederAdvice, inside, loadFeeders, loadLand, overlayPicture, stateAt, usualSpecies, YEAR_ROUND_COLOR } from "./feeders.js";
+import { countryPage } from "./country-links.js";
+import { homeland, lang, local, locale, num, t } from "./lang.js";
 import { closestBySpecies, findPlaces, formatDistance, loadAreas, loadTowns } from "./places.js";
 import { sampleSightings } from "./sample.js";
 import { thin } from "./thin.js";
@@ -37,19 +39,25 @@ const darkMap = () => isDark() && base === "light";
 // The collector writes these files in the background. The page never contacts eBird.
 const getIndex = () => getJson("data/index.json").catch(() => ({ state: "starting", regions: {} }));
 
-// Ask for the USA straight away, alongside everything else the page needs.
-let firstUsa = getJson("data/US.json").catch(() => null);
+// Ask for the USA straight away, alongside everything else the page needs. The Spanish map does not open on it.
+let firstUsa = lang === "en" ? getJson("data/US.json").catch(() => null) : null;
 let indexRequest = getIndex();
 
-const [speciesList, regions, style] = await Promise.all([getJson("hummingbirds.json"), getJson("regions.json"), loadStyle(base, darkMap())]);
+const [speciesList, regions, style, localNames] = await Promise.all([getJson("hummingbirds.json"), getJson("regions.json"), loadStyle(base, darkMap()),
+  lang === "en" ? {} : getJson(`names-${lang}.json`).catch(() => ({}))]);
+// Spanish names as used in the visitor's own country where eBird has them. Most Spanish readers in the USA are used to Mexico's.
+const ownNames = localNames[homeland === "US" ? "MX" : homeland] ?? {};
 const species = new Map(speciesList.map((s, i) => [s.code, {
   ...s,
-  short: s.name.replace(/ Hummingbird$/, ""),
+  english: s.name,
+  name: ownNames[s.code] ?? localNames[lang]?.[s.code] ?? s.name,
+  short: ownNames[s.code] ?? localNames[lang]?.[s.code] ?? s.name.replace(/ Hummingbird$/, ""),
   // Golden-angle hues spread the remaining species out; the popup always gives the name.
   color: COLORS[s.code] || `hsl(${Math.round((i * 137.5) % 360)} ${[75, 55, 85][i % 3]}% ${[38, 50, 30][(i >> 1) % 3]}%)`,
 }]));
 
-const countries = new Map(regions.flatMap((g) => g.countries.map(([code, name, box]) => [code, { name, box }])));
+const countryNames = lang === "en" ? null : new Intl.DisplayNames([lang], { type: "region" });
+const countries = new Map(regions.flatMap((g) => g.countries.map(([code, name, box]) => [code, { english: name, name: !countryNames ? name : code === "BQ" ? t(name) : countryNames.of(code), box }])));
 const active = new Set(countries.keys());
 const hidden = new Set();
 const data = new Map();   // country -> Map(species code -> sightings)
@@ -66,6 +74,9 @@ let sample = false;
 
 const small = matchMedia("(max-width: 640px)").matches;
 const USA = [[-125, 24], [-66, 50]]; // contiguous states
+// Where the map opens: the USA, or in another language the visitor's own country if their browser names one, or else where the
+// language is spoken: Mexico to Colombia, Brazil, or eastern Canada to French Guiana.
+const HOME = lang === "en" ? USA : homeland !== "US" && countries.has(homeland) ? [countries.get(homeland).box.slice(0, 2), countries.get(homeland).box.slice(2)] : { es: [[-117, 1], [-66, 32]], pt: [[-74, -34], [-34, 6]], fr: [[-96, 2], [-48, 53]] }[lang];
 const clearOfPanel = {
   padding: small ? { top: 20, right: 10, bottom: 146, left: 10 } : { top: 20, right: 20, bottom: 40, left: 364 },
 };
@@ -87,14 +98,15 @@ const map = new maplibregl.Map({
   container: "map",
   style,
   hash: "map",
-  bounds: USA,
+  bounds: HOME,
   fitBoundsOptions: clearOfPanel,
+  locale: { "NavigationControl.ZoomIn": t("Zoom in"), "NavigationControl.ZoomOut": t("Zoom out"), "Popup.Close": t("Close"), "AttributionControl.ToggleAttribution": t("Map credits"), "Map.Title": t("Map of hummingbird sightings") },
   maxZoom: 19,
   dragRotate: false,
   pitchWithRotate: false,
   fadeDuration: 0,
   refreshExpiredTiles: false,
-  attributionControl: { compact: true, customAttribution: 'Sightings: <a href="https://ebird.org" target="_blank" rel="noopener">eBird.org</a>' },
+  attributionControl: { compact: true, customAttribution: t("Sightings") + ': <a href="https://ebird.org" target="_blank" rel="noopener">eBird.org</a>' },
 });
 map.touchZoomRotate.disableRotation();
 map.scrollZoom.setWheelZoomRate(1 / 300);
@@ -104,8 +116,9 @@ const statePage = (name) => `states/${name.toLowerCase().replace(/ /g, "-")}/`;
 const pageLink = (href, text) => el("a", { className: "page", href, textContent: text });
 class HomeControl {
   onAdd() {
-    const button = el("button", { type: "button", className: "home", title: "Back to the USA", ariaLabel: "Back to the USA", textContent: "USA" });
-    button.onclick = () => map.fitBounds(USA, openSpace());
+    const button = el("button", { type: "button", className: "home", title: lang === "en" ? "Back to the USA" : t("Back to the start"), ariaLabel: lang === "en" ? "Back to the USA" : t("Back to the start"), textContent: lang === "en" ? "USA" : t("Start") });
+    if (lang !== "en") button.classList.add("word");
+    button.onclick = () => map.fitBounds(HOME, openSpace());
     return (this.node = el("div", { className: "maplibregl-ctrl maplibregl-ctrl-group" }, button));
   }
   onRemove() { this.node.remove(); }
@@ -122,7 +135,7 @@ class ThemeControl {
     return (this.node = el("div", { className: "maplibregl-ctrl maplibregl-ctrl-group" }, this.button));
   }
   draw() {
-    const text = isDark() ? "Switch to light mode" : "Switch to dark mode";
+    const text = isDark() ? t("Switch to light mode") : t("Switch to dark mode");
     this.button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${isDark() ? SUN : MOON}"/></svg>`;
     this.button.title = this.button.ariaLabel = text;
   }
@@ -130,6 +143,43 @@ class ThemeControl {
 }
 const themeControl = new ThemeControl();
 map.addControl(themeControl, "bottom-right");
+// The languages, and on the English map the pages by country, open from one button.
+const languages = $("languages");
+class LanguageControl {
+  onAdd() {
+    this.button = el("button", { type: "button", className: "theme globe", title: languages.ariaLabel, ariaLabel: languages.ariaLabel, ariaExpanded: "false" });
+    this.button.setAttribute("aria-controls", "languages");
+    this.button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg>';
+    this.button.onclick = () => this.open(languages.hidden);
+    return (this.node = el("div", { className: "maplibregl-ctrl maplibregl-ctrl-group" }, this.button));
+  }
+  open(open) {
+    languages.hidden = !open;
+    this.button.ariaExpanded = String(open);
+    if (!open) return;
+    // Beside the button, above everything else on the map.
+    const at = this.button.getBoundingClientRect();
+    languages.style.right = `${innerWidth - at.left + 8}px`;
+    languages.style.top = `${Math.max(8, Math.min(at.top, innerHeight - languages.offsetHeight - 8))}px`;
+    languages.querySelector("a").focus({ focusVisible: false });
+  }
+  onRemove() { this.node.remove(); }
+}
+const languageControl = new LanguageControl();
+map.addControl(languageControl, "bottom-right");
+for (const link of languages.querySelectorAll(".language")) {
+  if (link.lang === lang) link.setAttribute("aria-current", "page");
+  // The other language opens on the same view, and is kept for the next visit.
+  link.onclick = (e) => {
+    try { localStorage.setItem("language", link.lang); } catch { /* the browser's language then decides again */ }
+    if (link.lang === lang) { e.preventDefault(); languageControl.open(false); languageControl.button.focus(); }
+    else link.href = link.getAttribute("href").split("#")[0] + location.hash;
+  };
+}
+languages.onkeydown = (e) => { if (e.key === "Escape") { languageControl.open(false); languageControl.button.focus(); } };
+languages.addEventListener("focusout", (e) => { if (e.relatedTarget && !languages.contains(e.relatedTarget) && e.relatedTarget !== languageControl.button) languageControl.open(false); });
+document.addEventListener("pointerdown", (e) => { if (!languages.hidden && !languages.contains(e.target) && !languageControl.button.contains(e.target)) languageControl.open(false); });
+addEventListener("resize", () => languageControl.open(false));
 const deviceDark = matchMedia("(prefers-color-scheme: dark)");
 function setTheme(theme, chosen) {
   const before = darkMap();
@@ -243,7 +293,7 @@ map.on("style.load", () => {
     if (!m) return;
     map.getCanvas().style.cursor = "pointer";
     const n = m.members.length;
-    tip.replaceChildren(birdSvg(species.get(m.code).color), `${species.get(m.code).name}${n > 1 ? `, ${n.toLocaleString()} locations` : ""}${m.unusual ? `. ${UNUSUAL}` : ""}`);
+    tip.replaceChildren(birdSvg(species.get(m.code).color), `${species.get(m.code).name}${n > 1 ? `, ${t("{n} locations", { n: num(n) })}` : ""}${m.unusual ? `. ${t(UNUSUAL)}` : ""}`);
     tip.hidden = false;
     // Flip to the left near the right edge so the name is never cut off.
     const left = e.point.x + 14 + tip.offsetWidth > innerWidth ? e.point.x - 14 - tip.offsetWidth : e.point.x + 14;
@@ -278,7 +328,7 @@ $("bases").append(...Object.entries(BASES).map(([kind, label]) => {
     remember("base", kind === "light" ? "" : kind);
     changeBase();
   };
-  return el("label", {}, input, el("span", { textContent: label }));
+  return el("label", {}, input, el("span", { textContent: t(label) }));
 }));
 
 // Overlays showing when feeders should go out and when the first birds arrive, one at a time. Their data is read only
@@ -286,17 +336,17 @@ $("bases").append(...Object.entries(BASES).map(([kind, label]) => {
 let overlay = Object.keys(OVERLAYS).find((kind) => linked[kind] === "1") ?? "";
 let feeders = null;
 const pictures = {};
-const openCounties = el("button", { id: "open-state", type: "button", textContent: "See county maps by state" });
+const openCounties = el("button", { id: "open-state", type: "button", textContent: t("See county maps by state") });
 function showOverlayKey() {
   for (const kind of Object.keys(OVERLAYS)) $(`${kind}-on`).checked = overlay === kind;
   $("feeder-key").hidden = !overlay;
   if (!overlay) return;
   const { title, all, north, south } = OVERLAYS[overlay];
-  $("feeder-key").replaceChildren(el("p", { textContent: title }), el("ul", {}, ...[{ color: YEAR_ROUND_COLOR, label: all }, ...north, ...south].map(({ color, label, south }) => {
+  $("feeder-key").replaceChildren(el("p", { textContent: t(title) }), el("ul", {}, ...[{ color: YEAR_ROUND_COLOR, label: all }, ...north, ...south].map(({ color, label, south }) => {
     const swatch = el("span", { className: "swatch" });
     swatch.style.background = color;
-    return el("li", { className: south ? "south" : "" }, swatch, label);
-  })), el("p", { className: "where", textContent: "Search your town or address for its exact dates. They can vary by a week or two depending on weather." }), openCounties, pageLink("states/", "All dates by state"));
+    return el("li", { className: south ? "south" : "" }, swatch, t(label));
+  })), el("p", { className: "where", textContent: t("Search your town or address for its exact dates. They can vary by a week or two depending on weather.") }), openCounties, pageLink("states/", t("All dates by state")));
 }
 // The same picture lightened as pale land would, so its colors look alike on the dark map.
 function onDark(picture) {
@@ -353,27 +403,27 @@ async function openState(code) {
     feeders = loaded;
     const counties = outlines.map((county) => countyDates(feeders.dates, county)).sort((a, b) => a.name.localeCompare(b.name));
     const groups = zones(counties);
-    const line = el("p", { className: "county", textContent: "Point at or tap a county for its dates." });
-    const tip = el("p", { className: "where hint", textContent: hint(false) });
-    const map = countyMap(groups, found && stateAt(feeders, found) === code ? found : null, (county, kept) => { line.textContent = describe(county); tip.textContent = hint(kept); });
-    map.setAttribute("aria-label", `${name} by county. The dates are listed under the map.`);
+    const line = el("p", { className: "county", textContent: t("Point at or tap a county for its dates.") });
+    const tip = el("p", { className: "where hint", textContent: t(hint(false)) });
+    const map = countyMap(groups, found && stateAt(feeders, found) === code ? found : null, (county, kept) => { line.textContent = describe(county); tip.textContent = t(hint(kept)); });
+    map.setAttribute("aria-label", t("{name} by county. The dates are listed under the map.", { name }));
     const row = (tag, ...cells) => el("tr", {}, ...cells.map((cell) => el(tag, {}, cell)));
-    const key = el("table", { className: "zones" }, el("thead", {}, row("th", "Put feeders out by", "Average first arrival")), el("tbody", {}, ...groups.map(({ color, label, usual }) => {
+    const key = el("table", { className: "zones" }, el("thead", {}, row("th", t("Put feeders out by"), t("Average first arrival"))), el("tbody", {}, ...groups.map(({ color, label, usual }) => {
       const swatch = el("span", { className: "swatch" });
       swatch.style.background = color;
       return el("tr", {}, el("td", {}, swatch, label), el("td", { textContent: usual }));
     })));
     const small = el("p", { className: "numbered", hidden: !map.numbered.length }, ...map.numbered.map((text) => el("span", { textContent: text })));
     $("state-body").replaceChildren(map, small, line, tip, key,
-      el("p", { className: "where", textContent: "Each county shows its average, worked out from past sightings. Search your town on the main map for its own dates. They can vary by a week or two depending on weather." }),
-      el("details", {}, el("summary", { textContent: "List every county" }), el("table", {}, el("thead", {}, row("th", "County", "Feeders out by", "Average arrival")),
+      el("p", { className: "where", textContent: t("Each county shows its average, worked out from past sightings. Search your town on the main map for its own dates. They can vary by a week or two depending on weather.") }),
+      el("details", {}, el("summary", { textContent: t("List every county") }), el("table", {}, el("thead", {}, row("th", t("County"), t("Feeders out by"), t("Average arrival"))),
         el("tbody", {}, ...counties.map((county) => row("td", county.name, ...shortDates(county)))))));
     const page = statePage(name);
-    $("state-body").append(el("p", { className: "more" }, pageLink(page, `Full ${name} page`),
-      ...(counties.length > 1 ? [el("a", { href: `${page}#use-map`, textContent: "Use this map on your own site" })] : [])));
+    $("state-body").append(el("p", { className: "more" }, pageLink(page, t("Full {name} page", { name })),
+      ...(counties.length > 1 ? [el("a", { href: `${page}#use-map`, textContent: t("Use this map on your own site") })] : [])));
     $("state-body").scrollTop = 0;
   } catch {
-    if (request === stateRequest) $("state-body").replaceChildren(el("p", { textContent: "The county map could not be loaded. Please try again." }));
+    if (request === stateRequest) $("state-body").replaceChildren(el("p", { textContent: t("The county map could not be loaded. Please try again.") }));
   }
 }
 // Pointing at a legend row fades every other species on the map.
@@ -396,31 +446,31 @@ function openPopup(hits, opener) {
     const item = el("div", { className: "sighting", style: `--c: ${s.color}` },
       el("h3", {}, birdSvg(s.color), s.name),
       el("p", { className: "sci", textContent: s.sci }));
-    if (m.unusual) item.append(el("p", { className: "unusual", textContent: UNUSUAL }));
-    if (many) item.append(el("p", { textContent: m.unusual ? `${m.members.length} separate visitors around here. Latest:` : `${m.members.length.toLocaleString()} locations around here. Latest:` }));
+    if (m.unusual) item.append(el("p", { className: "unusual", textContent: t(UNUSUAL) }));
+    if (many) item.append(el("p", { textContent: t(m.unusual ? "{n} separate visitors around here. Latest:" : "{n} locations around here. Latest:", { n: num(m.members.length) }) }));
     item.append(
-      el("p", { textContent: `${formatDate(latest.date)}${latest.count ? `, ${latest.count} seen` : ""}` }),
-      el("p", { textContent: latest.place || "Personal location (approximate)" }));
+      el("p", { textContent: `${formatDate(latest.date)}${latest.count ? `, ${seenCount(latest.count)}` : ""}` }),
+      el("p", { textContent: latest.place || t("Personal location (approximate)") }));
     if (latest.spots?.length > 1) {
-      item.append(el("p", { textContent: "Nearby reports are shown as one bird here. It may be a single bird that many people have gone to see." }),
-        el("details", {}, el("summary", { textContent: `All ${latest.spots.length} reports of it` }), el("ul", {}, ...latest.spots.map((s) => {
-          const text = `${formatDate(s.date.slice(0, 10))}, ${s.place || "personal location"}`;
+      item.append(el("p", { textContent: t("Nearby reports are shown as one bird here. It may be a single bird that many people have gone to see.") }),
+        el("details", {}, el("summary", { textContent: t("All {n} reports of it", { n: latest.spots.length }) }), el("ul", {}, ...latest.spots.map((s) => {
+          const text = `${formatDate(s.date.slice(0, 10))}, ${s.place || t("personal location")}`;
           return el("li", {}, s.checklist ? el("a", { href: `https://ebird.org/checklist/${encodeURIComponent(s.checklist)}`, target: "_blank", rel: "noopener", textContent: text }) : text);
         }))));
     }
-    const about = el("button", { type: "button", className: "zoom", textContent: "Photo and info" });
+    const about = el("button", { type: "button", className: "zoom", textContent: t("Photo and info") });
     about.onclick = () => openBirds(s.name, [["", [[m.code, ""]]]]);
     item.append(about);
-    if (birdPage(s)) item.append(pageLink(birdPage(s), "Month-by-month maps"));
+    if (birdPage(s)) item.append(pageLink(birdPage(s), t("Month-by-month maps")));
     if (latest.place) {
-      const here = el("button", { type: "button", className: "zoom", textContent: "All species seen here" });
+      const here = el("button", { type: "button", className: "zoom", textContent: t("All species seen here") });
       here.onclick = () => { popup.remove(); showHotspot(latest); };
       item.append(here);
     }
     if (latest.checklist) {
       item.append(el("p", {}, el("a", {
         href: `https://ebird.org/checklist/${encodeURIComponent(latest.checklist)}`,
-        target: "_blank", rel: "noopener", textContent: "View checklist on eBird",
+        target: "_blank", rel: "noopener", textContent: t("View checklist on eBird"),
       })));
     }
     box.append(item);
@@ -428,11 +478,12 @@ function openPopup(hits, opener) {
   const at = [hits[0].lng, hits[0].lat];
   const popup = new maplibregl.Popup({ maxWidth: "290px" }).setLngLat(at).setDOMContent(box);
   if ((grouped || hits.length > 8) && map.getZoom() < 15) {
-    const zoom = el("button", { type: "button", className: "zoom", textContent: "Zoom in to separate them" });
+    const zoom = el("button", { type: "button", className: "zoom", textContent: t("Zoom in to separate them") });
     zoom.onclick = () => { popup.remove(); map.easeTo({ center: at, zoom: map.getZoom() + 2.5 }); };
     box.append(zoom);
   }
   popup.addTo(map);
+  shownPopup = popup;
   // Escape closes it, and focus goes back to where it was opened from.
   const node = popup.getElement();
   node.onkeydown = (e) => { if (e.key === "Escape") popup.remove(); };
@@ -441,6 +492,8 @@ function openPopup(hits, opener) {
 
 /* ---------- The list of sightings in view ---------- */
 
+let shownPopup = null;
+const seenCount = (n) => t(Number(n) === 1 ? "1 seen" : "{n} seen", { n });
 let listed = [], listEnd = 0;
 function fillList() {
   const visible = viewTest(), order = $("list-sort").value;
@@ -455,7 +508,7 @@ function fillList() {
 function moreRows() {
   const next = listed.slice(listEnd, listEnd + 100).map(({ code, sighting }) => {
     const s = species.get(code), reports = sighting.spots?.length ?? 1;
-    const go = el("button", { type: "button", textContent: "Show on map", ariaLabel: `Show this ${s.name} on the map` });
+    const go = el("button", { type: "button", textContent: t("Show on map"), ariaLabel: t("Show this {name} on the map", s) });
     go.onclick = () => {
       $("list").close();
       if (small) setCollapsed(true);
@@ -464,17 +517,17 @@ function moreRows() {
       openPopup([{ code, members: [sighting], unusual: !!sighting.unusual, lng: sighting.lng, lat: sighting.lat }], $(small ? "collapse" : "open-list"));
     };
     const links = el("p", { className: "links" }, go);
-    if (sighting.checklist) links.append(el("a", { href: `https://ebird.org/checklist/${encodeURIComponent(sighting.checklist)}`, target: "_blank", rel: "noopener", textContent: "eBird checklist", ariaLabel: `eBird checklist for this ${s.name}` }));
+    if (sighting.checklist) links.append(el("a", { href: `https://ebird.org/checklist/${encodeURIComponent(sighting.checklist)}`, target: "_blank", rel: "noopener", textContent: t("eBird checklist"), ariaLabel: t("eBird checklist for this {name}", s) }));
     return el("li", {}, birdSvg(s.color),
-      el("p", {}, el("b", { textContent: s.name }), sighting.unusual ? `. ${UNUSUAL}` : ""),
-      el("p", { className: "where", textContent: `${formatDate(sighting.date)}${sighting.count ? `, ${sighting.count} seen` : ""}${reports > 1 ? `, ${reports} reports` : ""}. ${sighting.place || "Personal location (approximate)"}` }),
+      el("p", {}, el("b", { textContent: s.name }), sighting.unusual ? `. ${t(UNUSUAL)}` : ""),
+      el("p", { className: "where", textContent: `${formatDate(sighting.date)}${sighting.count ? `, ${seenCount(sighting.count)}` : ""}${reports > 1 ? `, ${t("{n} reports", { n: reports })}` : ""}. ${sighting.place || t("Personal location (approximate)")}` }),
       links);
   });
   $("list-rows").append(...next);
   listEnd += next.length;
   $("list-more").hidden = listEnd >= listed.length;
-  $("list-count").textContent = !listed.length ? "No sightings in this area and period."
-    : `Showing ${listEnd.toLocaleString()} of ${listed.length.toLocaleString()}.${listEnd < listed.length ? " Zoom in or show fewer species for a shorter list." : ""}`;
+  $("list-count").textContent = !listed.length ? t("No sightings in this area and period.")
+    : `${t("Showing {n} of {all}.", { n: num(listEnd), all: num(listed.length) })}${listEnd < listed.length ? ` ${t("Zoom in or show fewer species for a shorter list.")}` : ""}`;
   return next[0];
 }
 $("open-list").onclick = () => { fillList(); $("list").showModal(); };
@@ -485,7 +538,7 @@ $("skip").onclick = (e) => { e.preventDefault(); setCollapsed(false); $("open-li
 // eBird gives local time with no zone, so format it as written.
 function formatDate(text) {
   const [day, time] = text.split(" ");
-  const label = new Date(`${day}T12:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  const label = new Date(`${day}T12:00`).toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric" });
   return time ? `${label}, ${time}` : label;
 }
 
@@ -652,12 +705,12 @@ function drawLegend() {
     if (count && !hidden.has(code)) { inViewTotals.sightings += count; inViewTotals.species++; }
     const info = species.get(code);
     // Searching looks beyond the current view.
-    if (query ? plain(`${info.name} ${info.sci}`).includes(query) : count) rows.push({ ...info, count: query ? sightings.length : count });
+    if (query ? plain(`${info.name} ${info.english} ${info.sci}`).includes(query) : count) rows.push({ ...info, count: query ? sightings.length : count });
   }
   rows.sort((a, z) => z.count - a.count || a.name.localeCompare(z.name));
 
   $("visitor-key").hidden = !visitors;
-  $("legend-title").textContent = query ? "Matching species" : "Species in view";
+  $("legend-title").textContent = query ? t("Matching species") : t("Species in view");
 
   // Rows are rebuilt, so put keyboard focus back where it was.
   const focused = document.activeElement?.dataset?.focus;
@@ -665,13 +718,13 @@ function drawLegend() {
     const box = el("input", { type: "checkbox", checked: !hidden.has(s.code), ariaLabel: s.name });
     box.dataset.focus = `box-${s.code}`;
     box.onchange = () => { box.checked ? hidden.delete(s.code) : hidden.add(s.code); refresh(); };
-    const only = el("button", { type: "button", textContent: "Only", ariaLabel: `Show only ${s.name}` });
+    const only = el("button", { type: "button", textContent: t("Only"), ariaLabel: t("Show only {name}", s) });
     only.dataset.focus = `only-${s.code}`;
     only.onclick = () => showOnly(s.code);
     const row = el("li", { className: hidden.has(s.code) ? "off" : "", style: `--c: ${s.color}` },
       el("label", { title: `${s.name} (${s.sci})` }, box, birdSvg(s.color),
         el("span", { className: "name", textContent: s.short }),
-        el("span", { className: "count", textContent: s.count.toLocaleString() })),
+        el("span", { className: "count", textContent: num(s.count) })),
       only);
     if (canHover && !hidden.has(s.code)) row.onmouseenter = () => spotlight("code", s.code);
     if (!hidden.has(s.code)) row.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) spotlight("code", s.code); });
@@ -680,9 +733,9 @@ function drawLegend() {
   if (focused) document.querySelector(`[data-focus="${focused}"]`)?.focus();
 
   $("empty").hidden = rows.length > 0;
-  $("empty").textContent = loading.size || index.state === "starting" ? "Loading sightings…"
-    : !active.size ? "Choose a country to see its hummingbirds."
-    : query ? loading.size ? "Searching…" : "No recent sightings match that name." : "No sightings in this area and period.";
+  $("empty").textContent = loading.size || index.state === "starting" ? t("Loading sightings…")
+    : !active.size ? t("Choose a country to see its hummingbirds.")
+    : query ? loading.size ? t("Searching…") : t("No recent sightings match that name.") : t("No sightings in this area and period.");
 }
 
 // Shows one species, moving the map only if none of its sightings are on screen.
@@ -699,32 +752,32 @@ function showOnly(code) {
 
 function ago(time) {
   const minutes = Math.max(0, Math.round((Date.now() - new Date(time)) / 60000));
-  if (minutes < 2) return "just now";
-  if (minutes < 90) return `${minutes} minutes ago`;
+  if (minutes < 2) return t("just now");
+  if (minutes < 90) return t("{n} minutes ago", { n: minutes });
   const hours = Math.round(minutes / 60);
-  return hours < 48 ? `${hours} hours ago` : `${Math.round(hours / 24)} days ago`;
+  return hours < 48 ? t("{n} hours ago", { n: hours }) : t("{n} days ago", { n: Math.round(hours / 24) });
 }
 
 function drawStatus() {
   const { sightings, species: kinds } = inViewTotals;
-  $("status").replaceChildren(...(!data.size && !failed.size ? ["Loading sightings…"]
-    : [el("b", { textContent: sightings.toLocaleString() }), ` ${sightings === 1 ? "sighting" : "sightings"}, ${kinds} species in view${sample ? " (sample data)" : ""}`]));
+  $("status").replaceChildren(...(!data.size && !failed.size ? [t("Loading sightings…")]
+    : [el("b", { textContent: num(sightings) }), ` ${t(sightings === 1 ? "sighting, {n} species in view" : "sightings, {n} species in view", { n: kinds })}${sample ? ` ${t("(sample data)")}` : ""}`]));
 
   const times = [...versions].filter(([code]) => active.has(code) && inView(countries.get(code).box)).map(([, time]) => time).sort();
   $("updated").hidden = !times.length;
-  if (times.length) $("updated").textContent = `Updated ${ago(times.includes(versions.get("US")) ? versions.get("US") : times.at(-1))}`;
+  if (times.length) $("updated").textContent = t("Updated {when}", { when: ago(times.includes(versions.get("US")) ? versions.get("US") : times.at(-1)) });
 
   const pending = sample ? [] : [...countries].filter(([code, { box }]) => active.has(code) && !index.regions[code] && inView(box));
-  const message = sample ? "Sample data, not real sightings. Add an eBird API key to load live ones."
-    : index.state === "key_rejected" ? "eBird rejected the API key, so sightings are not updating."
+  const message = sample ? t("Sample data, not real sightings. Add an eBird API key to load live ones.")
+    : index.state === "key_rejected" ? t("eBird rejected the API key, so sightings are not updating.")
     : index.state === "starting" ? ""
-    : failed.size ? "Some sightings could not be loaded. Trying again shortly."
-    : pending.length ? `Still collecting ${pending.length === 1 ? pending[0][1].name : `${pending.length} countries in this area`}. They will appear on their own.` : "";
+    : failed.size ? t("Some sightings could not be loaded. Trying again shortly.")
+    : pending.length ? t("Still collecting {what}. They will appear on their own.", { what: pending.length === 1 ? pending[0][1].name : t("{n} countries in this area", { n: pending.length }) }) : "";
   $("notice").hidden = !message;
   $("notice").textContent = message;
-  $("places-summary").textContent = active.size === countries.size ? "all"
-    : active.size > 2 ? `${active.size} of ${countries.size}`
-    : [...active].map((c) => countries.get(c).name).join(", ") || "none";
+  $("places-summary").textContent = active.size === countries.size ? t("all")
+    : active.size > 2 ? t("{n} of {all}", { n: active.size, all: countries.size })
+    : [...active].map((c) => countries.get(c).name).join(", ") || t("none");
 }
 
 /* ---------- Finding a place ---------- */
@@ -793,6 +846,7 @@ function showArea([w, s, e, n]) {
 }
 
 async function goToPlace(target) {
+  shownPopup?.remove();
   found = target;
   cardAway = false;
   $("place-reopen").hidden = true;
@@ -806,7 +860,7 @@ async function goToPlace(target) {
     showArea(target.box);
   } else pin.setLngLat([target.lng, target.lat]).addTo(map);
   ring.remove();
-  placeMessage("Finding the closest sightings…");
+  placeMessage(t("Finding the closest sightings…"));
   await Promise.all([loadEverywhere(), loadFeeders().then((f) => { feeders = f; }, () => {}), loadPhotos().then((p) => { photos = p; })]);
   if (found !== target) return; // another search took over
   await loadArrivals();
@@ -842,7 +896,8 @@ const birdPhoto = (code, size) => {
   frame.append(birdSvg(species.get(code).color)); // shows through until the photo arrives, or if it cannot
   if (src) {
     const img = el("img", { alt: size === "large" ? species.get(code).name : "", loading: "lazy", decoding: "async", referrerPolicy: "no-referrer", src });
-    if (size !== "large") img.style.objectPosition = FRAMING[code] ?? "";
+    if (size !== "large" && WHOLE[code]) Object.assign(img.style, { objectFit: "contain", background: WHOLE[code] });
+    else if (size !== "large") img.style.objectPosition = FRAMING[code] ?? "";
     img.onerror = () => img.remove();
     frame.append(img);
   }
@@ -854,14 +909,14 @@ async function openBirds(title, sections, note = "") {
   photos = await loadPhotos();
   const codes = [...new Set(sections.flatMap(([, birds]) => birds.map(([code]) => code)))];
   $("birds-title").textContent = title;
-  const filter = el("button", { type: "button", className: "primary", textContent: codes.length === 1 ? "Show only this bird on the map" : "Show only these on the map" });
+  const filter = el("button", { type: "button", className: "primary", textContent: codes.length === 1 ? t("Show only this bird on the map") : t("Show only these on the map") });
   filter.onclick = () => {
     for (const code of species.keys()) hidden.add(code);
     for (const code of codes) hidden.delete(code);
     $("birds").close();
     refresh();
   };
-  const all = el("button", { type: "button", textContent: "Show all species", hidden: !hidden.size });
+  const all = el("button", { type: "button", textContent: t("Show all species"), hidden: !hidden.size });
   all.onclick = () => { hidden.clear(); $("birds").close(); refresh(); };
   $("birds-body").replaceChildren(
     ...(note ? [el("p", { textContent: note })] : []),
@@ -876,9 +931,10 @@ async function openBirds(title, sections, note = "") {
           el("h4", {}, birdSvg(s.color), s.name), el("p", { className: "sci", textContent: s.sci }));
         if (text) card.append(el("p", { textContent: text }));
         card.style.setProperty("--c", s.color);
-        if (birdPage(s)) card.append(pageLink(birdPage(s), "Month-by-month maps"));
+        if (lang !== "en") card.append(el("p", { className: "sci", lang: "en", textContent: s.english }));
+        if (birdPage(s)) card.append(pageLink(birdPage(s), t("Month-by-month maps")));
         card.append(el("p", { className: "links" }, ...birdLinks(s).map(link)));
-        if (page) card.append(el("p", { className: "credit" }, "Photo: ", link([[author, licence].filter(Boolean).join(", "), page])));
+        if (page) card.append(el("p", { className: "credit" }, `${t("Photo")}: `, link([[author, licence].filter(Boolean).join(", "), page])));
         return card;
       })),
     ]));
@@ -898,7 +954,7 @@ function likelyBirds() {
   const settled = new Set(closestBySpecies(found, [...everything].map(([code, list]) => [code, list.filter((s) => !s.unusual)])).filter((n) => n.km <= AREA_KM).map((n) => n.code));
   const others = [...seen.keys()].filter((code) => !usual.includes(code));
   const note = (code) => seen.has(code)
-    ? `Seen ${formatDistance(seen.get(code).km)} away on ${formatDate(seen.get(code).sighting.date.slice(0, 10))}` : "Not reported nearby in the last 30 days";
+    ? t("Seen {far} away on {date}", { far: formatDistance(seen.get(code).km), date: formatDate(seen.get(code).sighting.date.slice(0, 10)) }) : t("Not reported nearby in the last 30 days");
   return {
     usual: usual.sort((a, b) => (seen.get(a)?.km ?? 1e9) - (seen.get(b)?.km ?? 1e9)).map((code) => [code, note(code)]),
     also: others.filter((code) => settled.has(code)).map((code) => [code, note(code)]),
@@ -913,22 +969,22 @@ function likelySection(first) {
   if (!total) return [];
   const codes = [...new Set([...first, ...[...usual, ...also].map(([code]) => code)])].slice(0, 3);
   const [title] = found.name.split(", ");
-  const open = el("button", { type: "button", className: "wide", textContent: total === 1 ? "Photo and info" : `See all ${total} likely hummingbirds` });
-  open.onclick = () => openBirds(found.name === "Your location" ? "Hummingbirds near you" : `Hummingbirds near ${title}`, [
-    ["Usual here at some time of year", usual],
-    [`${usual.length ? "Also reported" : "Reported"} within ${formatDistance(AREA_KM)} in the last 30 days`, also],
-    [`Unusual visitors within ${formatDistance(AREA_KM)} in the last 30 days`, visitors],
-  ], usual.length ? "Usual species come from published state and province lists. Reports come from eBird." : "");
-  return [el("h3", { textContent: "Most likely hummingbirds" }), el("div", { className: "thumbs" }, ...codes.map((code) => {
+  const open = el("button", { type: "button", className: "wide", textContent: total === 1 ? t("Photo and info") : t("See all {n} likely hummingbirds", { n: total }) });
+  open.onclick = () => openBirds(found.name === t("Your location") ? t("Hummingbirds near you") : t("Hummingbirds near {place}", { place: title }), [
+    [t("Usual here at some time of year"), usual],
+    [t(usual.length ? "Also reported within {far} in the last 30 days" : "Reported within {far} in the last 30 days", { far: formatDistance(AREA_KM) }), also],
+    [t("Unusual visitors within {far} in the last 30 days", { far: formatDistance(AREA_KM) }), visitors],
+  ], usual.length ? t("Usual species come from published state and province lists. Reports come from eBird.") : "");
+  return [el("h3", { textContent: t("Most likely hummingbirds") }), el("div", { className: "thumbs" }, ...codes.map((code) => {
     const s = species.get(code);
-    const pick = el("button", { type: "button", title: `Photo and info: ${s.name}` }, birdPhoto(code), s.short);
+    const pick = el("button", { type: "button", title: t("Photo and info: {name}", s) }, birdPhoto(code), s.short);
     pick.onclick = () => openBirds(s.name, [["", [[code, [...usual, ...also].find(([c]) => c === code)?.[1] ?? ""]]]]);
     return pick;
   })), open];
 }
 
 const FEEDER = "M8 2h8v2.5h-1.6V6H17l1 9.5a2 2 0 0 1-2 2.2h-2.6V20h3v2H7.600v-2h3v-2.300H8a2 2 0 0 1-2-2.200L7 6h2.600V4.500H8z";
-function feederTitle(text = "Your feeders") {
+function feederTitle(text = t("Your feeders")) {
   const title = el("h3", { className: "feeders" });
   title.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${FEEDER}"/></svg>`;
   title.append(text);
@@ -939,24 +995,24 @@ function feederSection() {
   if (!feeders) return [];
   const title = feederTitle();
   const advice = feederAdvice(feeders, found, new Date(), arrivals);
-  if (!advice) return [title, el("p", { textContent: "Hummingbirds are rarely or only irregularly reported in this area, so there are no feeder dates." })];
-  const names = (codes) => new Intl.ListFormat("en", { type: "disjunction" }).format(codes.map((c) => species.get(c).name));
+  if (!advice) return [title, el("p", { textContent: t("Hummingbirds are rarely or only irregularly reported in this area, so there are no feeder dates.") })];
+  const names = (codes) => new Intl.ListFormat(lang, { type: "disjunction" }).format(codes.map((c) => species.get(c).name));
   const seen = closestBySpecies(found, selected).filter((n) => n.km <= NEARBY_KM); // hidden species count too
   const nearby = seen.length ? [el("p", { textContent:
-    `Seen within ${formatDistance(NEARBY_KM)} in the last ${days} days: ${seen.slice(0, 3).map((n) => species.get(n.code).short).join(", ")}${advice.yearRound ? "" : ". A feeder could get visitors now"}.` })] : [];
+    `${t("Seen within {far} in the last {days} days: {birds}", { far: formatDistance(NEARBY_KM), days, birds: seen.slice(0, 3).map((n) => species.get(n.code).short).join(", ") })}${advice.yearRound ? "" : `. ${t("A feeder could get visitors now")}`}.` })] : [];
   if (advice.yearRound) {
-    return [title, el("p", { className: "big", textContent: "Keep a feeder up all year" }),
-      el("p", { textContent: advice.more ? `Some hummingbirds stay here all winter. The spring arrivals join them around ${advice.more}.` : "Hummingbirds are usually around here all year." }), ...nearby];
+    return [title, el("p", { className: "big", textContent: t("Keep a feeder up all year") }),
+      el("p", { textContent: advice.more ? t("Some hummingbirds stay here all winter. The spring arrivals join them around {when}.", { when: advice.more }) : t("Hummingbirds are usually around here all year.") }), ...nearby];
   }
   const state = stateAt(feeders, found);
-  const counties = state ? [el("button", { type: "button", className: "wide", textContent: `${STATES[state]} county map`, onclick: () => openState(state) }), pageLink(statePage(STATES[state]), `Full ${STATES[state]} page`)] : [];
+  const counties = state ? [el("button", { type: "button", className: "wide", textContent: t("{name} county map", { name: STATES[state] }), onclick: () => openState(state) }), pageLink(statePage(STATES[state]), t("Full {name} page", { name: STATES[state] }))] : [];
   const fact = (label, value) => [el("dt", { textContent: label }), el("dd", { textContent: value })];
-  const likely = advice.species.length ? fact("Likely first", names(advice.species)) : [];
-  const source = [el("p", { className: "where", textContent: "Worked out from past sightings around here. Dates can vary by a week or two depending on weather." })];
+  const likely = advice.species.length ? fact(t("Likely first"), names(advice.species)) : [];
+  const source = [el("p", { className: "where", textContent: t("Worked out from past sightings around here. Dates can vary by a week or two depending on weather.") })];
   return [title, el("p", { className: "big", textContent: advice.now }),
-    el("dl", {}, ...fact("Put out by", advice.out), ...fact("First arrival", advice.arrival),
-      ...(advice.reported ? fact("Reported", `First seen around here ${advice.reported.date} (${species.get(advice.reported.code).short})`) : []),
-      ...likely, ...fact("Take down", `Around ${advice.takeDown}`)),
+    el("dl", {}, ...fact(t("Put out by"), advice.out), ...fact(t("First arrival"), advice.arrival),
+      ...(advice.reported ? fact(t("Reported"), t("First seen around here {date} ({name})", { date: advice.reported.date, name: species.get(advice.reported.code).short })) : []),
+      ...likely, ...fact(t("Take down"), t("Around {when}", { when: advice.takeDown }))),
     ...nearby, ...source, ...counties];
 }
 
@@ -979,30 +1035,32 @@ function areaCard(title) {
   const state = found.code?.match(/^US-(..)$/)?.[1], known = STATES[state];
   const card = [], birds = sightingsIn(found);
   if (found.kind === "country" && found.code && !countries.has(found.code)) {
-    return [el("p", { textContent: "Wild hummingbirds live only in the Americas, so there is nothing to show here." })];
+    return [el("p", { textContent: t("Wild hummingbirds live only in the Americas, so there is nothing to show here.") })];
   }
   if (birds?.length) {
     const total = birds.reduce((sum, [, count]) => sum + count, 0);
-    card.push(el("h3", { textContent: `${total.toLocaleString()} ${total === 1 ? "sighting" : "sightings"} of ${birds.length} species, last ${days} days` }),
+    card.push(el("h3", { textContent: t(total === 1 ? "1 sighting, last {days} days" : "{n} sightings of {kinds} species, last {days} days", { n: num(total), kinds: birds.length, days }) }),
       el("ul", {}, ...birds.slice(0, 5).map(([code, count]) => {
-        const go = el("button", { type: "button", title: `Photo and info: ${species.get(code).name}` }, birdSvg(species.get(code).color),
-          el("span", { className: "name", textContent: species.get(code).short }), el("span", { className: "count", textContent: count.toLocaleString() }));
+        const go = el("button", { type: "button", title: t("Photo and info: {name}", species.get(code)) }, birdSvg(species.get(code).color),
+          el("span", { className: "name", textContent: species.get(code).short }), el("span", { className: "count", textContent: num(count) }));
         go.onclick = () => openBirds(species.get(code).name, [["", [[code, ""]]]]);
         return el("li", {}, go);
       })));
-    const all = el("button", { type: "button", className: "wide", textContent: birds.length === 1 ? "Photo and info" : `See all ${birds.length} with photos` });
-    all.onclick = () => openBirds(`Hummingbirds in ${title}`, [[`Reported in the last ${days} days, most reported first`, birds.map(([code, count]) => [code, `${count.toLocaleString()} ${count === 1 ? "sighting" : "sightings"}`])]]);
+    const all = el("button", { type: "button", className: "wide", textContent: birds.length === 1 ? t("Photo and info") : t("See all {n} with photos", { n: birds.length }) });
+    all.onclick = () => openBirds(t("Hummingbirds in {place}", { place: title }), [[t("Reported in the last {days} days, most reported first", { days }), birds.map(([code, count]) => [code, t(count === 1 ? "1 sighting" : "{n} sightings", { n: num(count) })])]]);
     card.push(all);
-  } else if (birds) card.push(el("p", { textContent: `No sightings in the last ${days} days.` }));
-  card.push(feederTitle(), el("p", { textContent: `Dates vary across ${title}. Search a town or address for its exact dates.` }));
-  if (known) card.push(el("button", { type: "button", className: "wide", textContent: `${known} county map`, onclick: () => openState(state) }), pageLink(statePage(known), `Full ${known} page`));
+  } else if (birds) card.push(el("p", { textContent: t("No sightings in the last {days} days.", { days }) }));
+  const page = found.kind === "country" && (found.code === "US" ? { href: "states/", english: true } : countryPage(found.code, lang));
+  if (page) card.push(pageLink(page.href, page.href.includes("islands") ? t("Hummingbirds of the smaller islands") : t(page.english ? "Full {name} page" : "Full page about {name}", { name: title })));
+  card.push(feederTitle(), el("p", { textContent: t("Dates vary across {place}. Search a town or address for its exact dates.", { place: title }) }));
+  if (known) card.push(el("button", { type: "button", className: "wide", textContent: t("{name} county map", { name: known }), onclick: () => openState(state) }), pageLink(statePage(known), t("Full {name} page", { name: known })));
   return card;
 }
 
 function drawPlace() {
   const near = closest();
   const [title, ...rest] = found.name.split(", ");
-  const close = el("button", { type: "button", textContent: "Clear" });
+  const close = el("button", { type: "button", textContent: t("Clear") });
   close.onclick = () => { $("place").value = ""; clearPlace(); };
   const card = [el("div", { className: "row-head" }, el("h2", { textContent: title }), close)];
   if (rest.length) card.push(el("p", { className: "where", textContent: rest.join(", ") }));
@@ -1010,28 +1068,28 @@ function drawPlace() {
   const advice = feeders && feederAdvice(feeders, found);
   card.push(...feederSection(), ...likelySection(advice && !advice.yearRound ? advice.species : []));
   if (hidden.size) {
-    const all = el("button", { type: "button", className: "wide", textContent: "Some species are hidden. Show all" });
+    const all = el("button", { type: "button", className: "wide", textContent: t("Some species are hidden. Show all") });
     all.onclick = () => { hidden.clear(); refresh(); };
     card.push(all);
   }
   if (near.length) {
-    card.push(el("h3", { textContent: `Closest sightings, last ${days} days` }), el("ul", {}, ...near.slice(0, 5).map((n) => {
+    card.push(el("h3", { textContent: t("Closest sightings, last {days} days", { days }) }), el("ul", {}, ...near.slice(0, 5).map((n) => {
       const s = species.get(n.code);
-      const go = el("button", { type: "button", title: `Show the closest ${s.name}` }, birdSvg(s.color),
-        el("span", { className: "name" }, s.short, ...(n.sighting.unusual ? [el("small", { textContent: " unusual here" })] : [])),
+      const go = el("button", { type: "button", title: t("Show the closest {name}", s) }, birdSvg(s.color),
+        el("span", { className: "name" }, s.short, ...(n.sighting.unusual ? [el("small", { textContent: ` ${t("unusual here")}` })] : [])),
         el("span", { className: "count", textContent: formatDistance(n.km) }));
       go.onclick = () => frame(n);
       return el("li", {}, go);
     })));
   } else {
-    card.push(el("p", { textContent: "No sightings match your current filters." }));
+    card.push(el("p", { textContent: t("No sightings match your current filters.") }));
   }
   finishCard(card);
 }
 
 function finishCard(card) {
   if (found.others?.length) {
-    card.push(el("details", {}, el("summary", { textContent: "Not the right place?" }), ...found.others.map((other) => {
+    card.push(el("details", {}, el("summary", { textContent: t("Not the right place?") }), ...found.others.map((other) => {
       const pick = el("button", { type: "button", textContent: other.name });
       pick.onclick = () => goToPlace({ ...other, others: [found, ...found.others].filter((p) => p.name !== other.name) });
       return pick;
@@ -1054,18 +1112,18 @@ function showHotspot({ lat, lng, place: name }) {
     }
   }
   const rows = [...here].sort(([, a], [, b]) => (a.date < b.date ? 1 : -1));
-  const close = el("button", { type: "button", textContent: "Clear" });
+  const close = el("button", { type: "button", textContent: t("Clear") });
   close.onclick = clearPlace;
-  const photos = el("button", { type: "button", className: "wide", textContent: "See photos of these" });
-  photos.onclick = () => openBirds(name, [["Reported here in the last 30 days", rows.map(([code, s]) => [code, `Latest: ${formatDate(s.date.slice(0, 10))}`])]]);
+  const photos = el("button", { type: "button", className: "wide", textContent: t("See photos of these") });
+  photos.onclick = () => openBirds(name, [[t("Reported here in the last 30 days"), rows.map(([code, s]) => [code, t("Latest: {date}", { date: formatDate(s.date.slice(0, 10)) })])]]);
   $("place-result").replaceChildren(
     el("div", { className: "row-head" }, el("h2", { textContent: name }), close), photos,
-    el("p", { className: "where", textContent: `${rows.length} hummingbird species reported here in the last 30 days, latest sighting of each` }),
+    el("p", { className: "where", textContent: t("{n} hummingbird species reported here in the last 30 days, latest sighting of each", { n: rows.length }) }),
     el("ul", { className: "here" }, ...rows.map(([code, s]) => {
       const info = [birdSvg(species.get(code).color), el("span", { className: "name", textContent: species.get(code).short }),
-        el("span", { className: "count", textContent: `${formatDate(s.date.slice(0, 10))}${s.count ? `, ${s.count} seen` : ""}` })];
+        el("span", { className: "count", textContent: `${formatDate(s.date.slice(0, 10))}${s.count ? `, ${seenCount(s.count)}` : ""}` })];
       return el("li", {}, s.checklist
-        ? el("a", { href: `https://ebird.org/checklist/${encodeURIComponent(s.checklist)}`, target: "_blank", rel: "noopener", title: "View checklist on eBird" }, ...info)
+        ? el("a", { href: `https://ebird.org/checklist/${encodeURIComponent(s.checklist)}`, target: "_blank", rel: "noopener", title: t("View checklist on eBird") }, ...info)
         : el("span", {}, ...info));
     })));
   $("place-result").hidden = false;
@@ -1079,7 +1137,7 @@ let searches = 0;
 const PROVINCES = { AB: "Alberta", BC: "British Columbia", MB: "Manitoba", NB: "New Brunswick", NL: "Newfoundland and Labrador", NS: "Nova Scotia", NT: "Northwest Territories", NU: "Nunavut", ON: "Ontario", PE: "Prince Edward Island", QC: "Quebec", SK: "Saskatchewan", YT: "Yukon" };
 // "St. Louis" and "Saint Louis" are the same to a search.
 const townKey = (text) => plain(text).replace(/^(st|ste|ft|mt) /, (_, short) => ({ st: "saint ", ste: "sainte ", ft: "fort ", mt: "mount " })[short]);
-const AREA_NAMES = { US: { ...STATES, HI: "Hawaii" }, CA: PROVINCES };
+const AREA_NAMES = { US: { ...STATES, HI: "Hawaii" }, CA: Object.fromEntries(Object.entries(PROVINCES).map(([code, name]) => [code, local(name)])) };
 let townList = null, offered = [], chosen = -1;
 async function readTowns() {
   if (townList) return;
@@ -1099,10 +1157,10 @@ async function readTowns() {
   // Countries, then states and provinces, then towns, largest first, with those in the USA moved up. Counties come after
   // the bigger towns: "Wichita" is nearly always the city and not Wichita County.
   townList = [
-    ...[...countries].map(([code, { name, box }]) => whole("country", code, name, "Country", code === "US" ? USA.flat() : box, { rank: code === "US" ? -4 : -3, ends: [], also: code === "US" ? ["usa", "us", "united states of america", "america"] : [] })),
+    ...[...countries].map(([code, { name, box }]) => whole("country", code, name, t("Country"), code === "US" ? USA.flat() : box, { rank: code === "US" ? -4 : -3, ends: [], also: [plain(countries.get(code).english), ...(code !== "US" ? [] : lang === "en" ? ["usa", "us", "united states of america", "america"] : ["usa", "eeuu", "ee uu", "eua"])] })),
     ...Object.entries(extents ?? {}).flatMap(([code, { box, counties }]) => {
       const { state, label, ends } = describeArea(code), [country] = code.split("-");
-      return [whole("state", code, state, countries.get(country).name, box, { rank: country === "US" ? -2 : -1 }),
+      return [whole("state", code, state, countries.get(country).name, box, { rank: country === "US" ? -2 : -1, ...(country === "CA" && { also: [plain(PROVINCES[code.split("-")[1]])] }) }),
         // Cities that count as their own county are already in the list of towns.
         ...counties.filter(([name]) => !/ City$| of Columbia$/.test(name)).map(([name, ...box]) => whole("area", undefined, name, label, box, { rank: 600 + largest(code, box) / 1e6, ends }))];
     }),
@@ -1185,27 +1243,27 @@ $("finder-form").onsubmit = async (e) => {
   const [known, ...rest] = namesakes(text);
   if (known) return choose(known, rest.slice(0, 5).map(asPlace));
   clearPlace();
-  placeMessage("Searching…");
+  placeMessage(t("Searching…"));
   loadEverywhere(); // read the saved sightings while the lookup runs
   try {
     const b = map.getBounds();
     const [first, ...others] = await findPlaces(text, [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
     if (search !== searches) return;
     if (first) await goToPlace({ ...first, others });
-    else placeMessage("No place found with that name. Try adding a state or country.");
+    else placeMessage(t("No place found with that name. Try adding a state or country."));
   } catch {
-    if (search === searches) placeMessage("Place search is not available right now. Try again in a minute.");
+    if (search === searches) placeMessage(t("Place search is not available right now. Try again in a minute."));
   }
 };
 
 $("near-me").onclick = () => {
   const search = ++searches;
   clearPlace();
-  if (!navigator.geolocation) return placeMessage("This browser cannot share your location. Search for your town instead.");
-  placeMessage("Finding your location…");
+  if (!navigator.geolocation) return placeMessage(t("This browser cannot share your location. Search for your town instead."));
+  placeMessage(t("Finding your location…"));
   navigator.geolocation.getCurrentPosition(
-    ({ coords }) => { if (search === searches) goToPlace({ name: "Your location", lat: coords.latitude, lng: coords.longitude }); },
-    () => { if (search === searches) placeMessage("Your location is not available. Allow it in the browser, or search for your town."); },
+    ({ coords }) => { if (search === searches) goToPlace({ name: t("Your location"), lat: coords.latitude, lng: coords.longitude }); },
+    () => { if (search === searches) placeMessage(t("Your location is not available. Allow it in the browser, or search for your town.")); },
     { timeout: 15000, maximumAge: 300000 });
 };
 
@@ -1231,9 +1289,9 @@ $("report-form").onsubmit = async (e) => {
   const send = $("report-send"), error = $("report-error");
   if (send.disabled) return;
   error.textContent = "";
-  if (!$("report-message").value.trim()) { error.textContent = "Please say what happened."; $("report-message").focus(); return; }
+  if (!$("report-message").value.trim()) { error.textContent = t("Please say what happened."); $("report-message").focus(); return; }
   send.disabled = true;
-  send.textContent = "Sending…";
+  send.textContent = t("Sending…");
   const more = $("report-view").checked;
   try {
     const answer = await fetch("api/report", {
@@ -1243,7 +1301,7 @@ $("report-form").onsubmit = async (e) => {
         view: more ? location.hash : "", browser: more ? navigator.userAgent : "",
       }),
     });
-    if (answer.status === 429) error.textContent = "We have had a lot of reports today. Please try again tomorrow. Your message is still here.";
+    if (answer.status === 429) error.textContent = t("We have had a lot of reports today. Please try again tomorrow. Your message is still here.");
     else if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
     else {
       $("report-form").reset();
@@ -1252,9 +1310,9 @@ $("report-form").onsubmit = async (e) => {
       $("report-thanks").hidden = false;
       $("report-thanks").focus();
     }
-  } catch { error.textContent = "Your report could not be sent. Your message is still here, so please try again in a little while."; }
+  } catch { error.textContent = t("Your report could not be sent. Your message is still here, so please try again in a little while."); }
   send.disabled = false;
-  send.textContent = "Send report";
+  send.textContent = t("Send report");
 };
 // Birds hovering in the panel's header, as on the other pages.
 $("flock").append(...["#ff7fb6", "#f0b429", "#7fd6c2"].map((color) => birdSvg(color)));
@@ -1270,23 +1328,23 @@ $("help-near").onclick = () => { $("help").close(); $("near-me").click(); };
 $("share").onclick = async () => {
   try {
     await navigator.clipboard.writeText(location.href);
-    $("share").textContent = "Copied";
-  } catch { $("share").textContent = "Copy it from the address bar"; }
-  setTimeout(() => { $("share").textContent = "Copy link"; }, 2500);
+    $("share").textContent = t("Copied");
+  } catch { $("share").textContent = t("Copy it from the address bar"); }
+  setTimeout(() => { $("share").textContent = t("Copy link"); }, 2500);
 };
 // A different map link opened in this same tab.
 addEventListener("hashchange", () => location.reload());
 
 const countryBoxes = new Map();
 for (const { group, countries: list } of regions) {
-  $("regions").append(el("h3", { textContent: group }), el("div", {}, ...list.map(([code, name]) => {
+  $("regions").append(el("h3", { textContent: t(group) }), el("div", {}, ...list.map(([code, english]) => [code, english, countries.get(code).name]).sort((a, b) => lang === "en" ? 0 : a[2].localeCompare(b[2], lang)).map(([code, english, name]) => {
     const box = el("input", { type: "checkbox", checked: true });
     box.onchange = () => { box.checked ? active.add(code) : active.delete(code); refresh(); loadInView(); };
     countryBoxes.set(code, box);
-    const go = el("button", { type: "button", textContent: "Go", ariaLabel: `Go to ${name}` });
+    const go = el("button", { type: "button", textContent: t("Go"), ariaLabel: t("Go to {name}", { name }) });
     go.onclick = () => goToCountry(code);
     const row = el("div", { className: "country" }, el("label", {}, box, name), go);
-    row.dataset.name = plain(name);
+    row.dataset.name = plain(`${name} ${english}`);
     row.dataset.code = code;
     return row;
   })));
@@ -1359,7 +1417,7 @@ $("hide-all").onclick = () => { for (const code of species.keys()) hidden.add(co
 function setCollapsed(on) {
   if (small && !on) { setLayers(false); if (found && !$("place-result").hidden) showCard(true); }
   $("panel").classList.toggle("collapsed", on);
-  $("collapse").textContent = on ? "Show" : "Hide";
+  $("collapse").textContent = on ? t("Show") : t("Hide");
   $("collapse").ariaExpanded = String(!on);
 }
 $("collapse").onclick = () => setCollapsed(!$("panel").classList.contains("collapsed"));
@@ -1373,6 +1431,28 @@ checkForUpdates();
 
 // The state pages link here for a town search.
 // With a town typed there, it is searched for at once, first in the state whose page it came from.
+// A link to one bird with no view of its own, as on the country pages, opens on that bird's sightings.
+async function goToLinkedSpecies() {
+  const from = countries.get(linked.in)?.box;
+  remember("in", "");
+  let moved = false;
+  map.on("movestart", (e) => { if (e.originalEvent) moved = true; });
+  await loadEverywhere();
+  const sightings = () => linkedSpecies.flatMap((code) => selected.get(code) ?? []);
+  if (!sightings().length && days < 30) {
+    const before = days;
+    days = 30;
+    refresh();
+    if (!sightings().length) { days = before; refresh(); }
+    else { remember("days", days); $("days").querySelector(`[value="${days}"]`).checked = true; }
+  }
+  if (moved || found) return; // the visitor is already looking elsewhere
+  const all = sightings(), usual = all.filter((s) => !s.unusual), box = new maplibregl.LngLatBounds();
+  for (const s of usual.length ? usual : all) box.extend([s.lng, s.lat]); // strays would stretch the view
+  if (box.isEmpty() && from) { box.extend(from.slice(0, 2)); box.extend(from.slice(2)); } // none lately: the country the link was on
+  if (!box.isEmpty()) map.fitBounds(box, { ...openSpace(), maxZoom: 8, animate: false });
+}
+if (linkedSpecies.length && !linked.map && !linked.find) goToLinkedSpecies();
 if (linked.find) {
   const words = (name) => { try { return decodeURIComponent(linked[name] ?? "").trim(); } catch { return ""; } };
   const text = words("find"), near = words("near");
@@ -1381,7 +1461,7 @@ if (linked.find) {
   if (text === "1" || !text) $("place").focus();
   else {
     await readTowns();
-    $("place").value = /^\d{5}$/.test(text) ? `${text}, USA` : near && namesakes(`${text} ${near}`).length ? `${text}, ${near}` : text;
+    $("place").value = /^\d{5}$/.test(text) ? `${text}, ${[...countries.values()].some(({ name }) => plain(name) === plain(near)) ? near : "USA"}` : near && namesakes(`${text} ${near}`).length ? `${text}, ${near}` : text;
     $("finder-form").requestSubmit();
   }
 }

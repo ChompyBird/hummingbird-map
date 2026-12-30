@@ -6,6 +6,8 @@
 // "stays" where hummingbirds are around all year, so feeders can stay up.
 // Take-down times and species by state: birdzilla.com and, for Canada, Empress of Dirt and Journey North.
 
+import { lang, locale, t } from "./lang.js";
+
 // area: [take down, usual species]
 const AREAS = {
   "US-AL": ["10-15", "rthhum"], "US-AR": ["10-15", "rthhum"],
@@ -138,8 +140,11 @@ const southAt = ({ southern }, kind, lng, lat) => blend(southern[kind], southern
 const southShown = (dates, lng, lat) => (lat > -20 || lng < -78 || lng > -48 ? 0 : southAt(dates, "shown", lng, lat) / 9);
 const yearRound = (dates, lng, lat) => staysAt(dates, lng, lat) > 0.5;
 const DAY = 86400000;
-const near = (date) => `${date.getDate() <= 10 ? "early" : date.getDate() <= 20 ? "mid" : "late"}${date.getDate() > 10 && date.getDate() <= 20 ? "-" : " "}${date.toLocaleDateString("en-US", { month: "long" })}`;
-const exact = (date) => date.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+const near = (date) => t(date.getDate() <= 10 ? "early {month}" : date.getDate() <= 20 ? "mid-{month}" : "late {month}", { month: date.toLocaleDateString(lang === "en" ? "en-US" : lang, { month: "long" }) });
+const exact = (date) => date.toLocaleDateString(locale, { month: "long", day: "numeric", year: "numeric" });
+const short = (date) => date.toLocaleDateString(locale, { month: "long", day: "numeric" });
+const between = (from, to) => t("{from} to {to}", { from: short(from), to: exact(to) });
+const notYet = (wait) => wait === 1 ? t("Not yet: 1 day to go") : t("Not yet: {n} days to go", { n: wait });
 
 // This spring's first report in the surrounding areas, ignoring birds that simply stayed for the winter.
 // The collector files reports by one-degree square and half month: { "39,-83": { rthhum: ["2027-04-17", ...] } }
@@ -153,7 +158,7 @@ function firstReport(arrivals, { lng, lat }, codes, expected) {
       for (const date of area[code] ?? []) if (date >= earliest && (!first || date < first.date)) first = { date, code };
     }
   }
-  return first && { code: first.code, date: new Date(`${first.date}T12:00`).toLocaleDateString(undefined, { month: "long", day: "numeric" }) };
+  return first && { code: first.code, date: short(new Date(`${first.date}T12:00`)) };
 }
 
 // The figures behind the county maps: days of the year, and shares from 0 to 1.
@@ -174,11 +179,20 @@ export function usualSpecies(feeders, place) {
   return area && area !== "MX" ? `${AREAS[area][1]} ${ALSO[area] ?? ""}`.trim().split(" ") : [];
 }
 
-// For the state pages: when feeders usually come down, and the species to expect.
-export const stateFacts = (code) => {
-  const [down, usual] = AREAS[`US-${code}`];
-  return { down: dayOfYear(down), takeDown: near(new Date(2027, 0, dayOfYear(down))), usual: usual.split(" "), also: ALSO[`US-${code}`]?.split(" ") ?? [] };
+// For the state and country pages: when feeders usually come down, and the species to expect.
+export const stateFacts = (code, country = "US") => {
+  const area = `${country}-${code}`, [down, usual] = AREAS[area];
+  return { down: dayOfYear(down), takeDown: near(new Date(2027, 0, dayOfYear(down))), usual: usual.split(" "), also: ALSO[area]?.split(" ") ?? [] };
 };
+// For the country pages: the days of the year for one place, north or south, or null where there are no dates.
+export function placeDates(feeders, { lng, lat }) {
+  const { dates } = feeders;
+  if (yearRound(dates, lng, lat)) return { yearRound: true };
+  if (southShown(dates, lng, lat) > 0.5) { const usual = Math.round(southAt(dates, "usual", lng, lat)); return { out: usual - HEAD_START, usual }; }
+  if (!areaAt(feeders, { lng, lat })) return null;
+  const out = Math.round(dateAt(dates, "early", lng, lat));
+  return { out, usual: Math.max(out + 1, Math.round(dateAt(dates, "usual", lng, lat))) };
+}
 
 // Advice for one place, or null where there are no dates.
 export function feederAdvice(feeders, { lng, lat }, today = new Date(), arrivals = null) {
@@ -197,17 +211,16 @@ export function feederAdvice(feeders, { lng, lat }, today = new Date(), arrivals
   if (start > on(year, dayOfYear(down))) year++;
   const arrival = on(year, arrives), out = on(year, first), takeDown = on(year, dayOfYear(down));
   const wait = Math.round((out - start) / DAY);
-  const short = (date) => date.toLocaleDateString(undefined, { month: "long", day: "numeric" });
   // On the Gulf and Atlantic coasts some birds stay all winter, but most still arrive in spring.
-  if (stays) return { yearRound: true, species: codes.split(" "), more: lng > -98 && lat > 28 ? `${short(out)} to ${exact(arrival)}` : null };
+  if (stays) return { yearRound: true, species: codes.split(" "), more: lng > -98 && lat > 28 ? between(out, arrival) : null };
   const reported = firstReport(arrivals, { lng, lat }, codes.split(" "), arrival);
   return {
     species: codes.split(" "),
     out: exact(out),
-    arrival: `${short(out)} to ${exact(arrival)}`,
+    arrival: between(out, arrival),
     takeDown: near(takeDown),
     reported,
-    now: reported && start < arrival ? "They are early: put your feeders out now" : wait > 0 ? `Not yet: ${wait === 1 ? "1 day" : `${wait} days`} to go` : start <= arrival ? "Put your feeders out now" : "Keep your feeders up now",
+    now: reported && start < arrival ? t("They are early: put your feeders out now") : wait > 0 ? notYet(wait) : start <= arrival ? t("Put your feeders out now") : t("Keep your feeders up now"),
   };
 }
 
@@ -219,10 +232,10 @@ function southernAdvice(dates, lng, lat, today) {
   const down = (y) => new Date(y, 0, gone);
   if (start <= down(year)) year--; // still in the season that began last year
   const arrival = new Date(year, 0, back), out = new Date(year, 0, back - HEAD_START);
-  const wait = Math.round((out - start) / DAY), short = (date) => date.toLocaleDateString(undefined, { month: "long", day: "numeric" });
+  const wait = Math.round((out - start) / DAY);
   return {
-    species: [], out: exact(out), arrival: `${short(out)} to ${exact(arrival)}`, takeDown: near(down(year + 1)), reported: null,
-    now: wait > 0 ? `Not yet: ${wait === 1 ? "1 day" : `${wait} days`} to go` : start <= arrival ? "Put your feeders out now" : "Keep your feeders up now",
+    species: [], out: exact(out), arrival: between(out, arrival), takeDown: near(down(year + 1)), reported: null,
+    now: wait > 0 ? notYet(wait) : start <= arrival ? t("Put your feeders out now") : t("Keep your feeders up now"),
   };
 }
 
