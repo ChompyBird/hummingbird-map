@@ -87,7 +87,8 @@ if (Test-Path $indexFile) {
 $lastIndex = ''
 function Save-Index($state) {
     [int[]]$years = @(Get-ChildItem $dataDir -Filter 'arrivals-*.json' | ForEach-Object { [int]($_.BaseName -replace '\D') } | Sort-Object)
-    $text = $json.Serialize(@{ terms = $terms; state = $state; regions = $updated; arrivals = $years })
+    [int[]]$springs = @(Get-ChildItem $dataDir -Filter 'spring-*.json' | ForEach-Object { [int]($_.BaseName -replace '\D') } | Sort-Object)
+    $text = $json.Serialize(@{ terms = $terms; state = $state; regions = $updated; arrivals = $years; spring = $springs })
     if ($text -ne $script:lastIndex) { Save-File 'index.json' $text; $script:lastIndex = $text }
 }
 
@@ -150,7 +151,31 @@ function Save-Arrivals($species) {
     foreach ($year in $years.Keys) { if ($years[$year].changed) { Save-File "arrivals-$year.json" $json.Serialize($years[$year].areas) } }
 }
 
+# The first spring report of each species in each US county, for the arrival maps on the state pages. tools/spring-arrivals.cs
+# has the rules. These build up through the spring and eBird cannot give them again later, so keep the files.
+$canNote = $false
+try {
+    Add-Type -Path (Join-Path $Root 'tools\spring-arrivals.cs') -ReferencedAssemblies System.Web.Extensions, System.Core
+    $canNote = $true
+}
+catch { Write-Log "spring arrivals are off: $_" }
+function Save-Spring {
+    foreach ($year in [Arrivals]::Years()) {
+        $file = Join-Path $dataDir "spring-$year.json"
+        $saved = if (Test-Path $file) { $json.DeserializeObject([IO.File]::ReadAllText($file)) } else { [Collections.Generic.Dictionary[string, object]]::new() }
+        if (-not [Arrivals]::AddTo($saved, $year)) { continue }
+        $saved['terms'] = $terms
+        $saved['updated'] = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
+        Save-File "spring-$year.json" $json.Serialize($saved)
+    }
+}
+
 function Update-Region($region, $key) {
+    $noting = $canNote -and $region -eq 'US'
+    if ($noting) {
+        try { [Arrivals]::Load((Join-Path $public 'counties'), (Join-Path $Root 'tools\spring-windows.txt')) }
+        catch { Write-Log "spring arrivals not noted: $_"; $noting = $false }
+    }
     $species = @{}
     $file = Join-Path $dataDir "$region.json"
     $previous = if (Test-Path $file) { $json.DeserializeObject([IO.File]::ReadAllText($file)) } else { $null }
@@ -169,6 +194,7 @@ function Update-Region($region, $key) {
             # Personal locations are often home addresses: drop the name and round to about 1 km.
             $private = $o['locationPrivate'] -eq $true
             $lat = [double]$o['lat']; $lng = [double]$o['lng']
+            if ($noting) { [Arrivals]::Note($code, $lat, $lng, $o['obsDt']) } # before rounding, so the county is right
             $digits = if ($private) { 2 } else { 5 }
             $place = if ($private) { $null } else { $o['locName'] }
             # Order: lat, lng, place, date, count, checklist, then a mark if unusual. public/app.js reads the same order.
@@ -183,6 +209,7 @@ function Update-Region($region, $key) {
     if ($region -in 'US', 'CA') {
         try { Save-Arrivals $species } catch { Write-Log "arrival dates not saved: $_" } # sightings matter more
     }
+    if ($noting) { try { Save-Spring } catch { Write-Log "spring arrivals not saved: $_" } }
     Write-Log "$region updated, $($species.Count) species"
 }
 

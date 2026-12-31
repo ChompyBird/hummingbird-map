@@ -38,7 +38,7 @@ export default {
 };
 
 async function report(request, env, url) {
-  if (url.pathname !== "/api/report") return new Response("Not found", { status: 404 });
+  if (url.pathname !== "/api/report") return env.ASSETS.fetch(request); // nothing there: public/404.html
   if (request.method !== "POST") return reply(405, { error: "method_not_allowed" });
   if (request.headers.get("Origin") !== url.origin) return reply(403, { error: "wrong_site" });
   const size = Number(request.headers.get("Content-Length"));

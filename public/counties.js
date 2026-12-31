@@ -14,7 +14,7 @@ export const STATES = {
 };
 
 const NO_DATES = "#dde3e0";
-const asDate = (day) => new Date(2027, 0, day); // days are counted in an ordinary year
+export const asDate = (day) => new Date(2027, 0, day); // days are counted in an ordinary year
 const text = (day, month = "long") => asDate(day).toLocaleDateString(lang === "en" ? "en-US" : lang, { month, day: "numeric" });
 export const day = (n) => text(n);
 export const span = (a, b) => a === b ? text(a) : asDate(a).getMonth() === asDate(b).getMonth() ? (lang === "en" ? `${text(a)}–${asDate(b).getDate()}` : `${asDate(a).getDate()}–${text(b)}`) : `${text(a)} – ${text(b)}`;
@@ -51,7 +51,7 @@ function slice(day, long) {
 }
 
 const stops = BANDS.map(({ color }) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)));
-function ramp(share) {
+export function ramp(share) {
   const at = share * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(at));
   return `rgb(${stops[i].map((v, k) => Math.round(v + (stops[i + 1][k] - v) * (at - i))).join(" ")})`;
 }
@@ -192,7 +192,7 @@ export function countyMap(groups, place, pick) {
       const long = Math.max(...name.lines.map((line) => line.length)) * name.size * 0.27, tall = name.lines.length * name.size * 0.55;
       taken.push(name.turned ? [name.x - tall, name.y - long, name.x + tall, name.y + long] : [name.x - long, name.y - tall, name.x + long, name.y + tall]);
     }
-    const node = make("text", { "font-size": name.size.toFixed(1), class: group.dark ? "light" : "" }, names);
+    const node = make("text", { "font-size": name.size.toFixed(1), class: group.dark ? "light" : "", "data-name": county.name }, names);
     if (name.turned) node.setAttribute("transform", `rotate(-90 ${name.x.toFixed(1)} ${name.y.toFixed(1)})`);
     name.lines.forEach((line, i) => {
       const y = name.y + name.size * (0.35 + (i - (name.lines.length - 1) / 2) * 1.05);

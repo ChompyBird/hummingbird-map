@@ -69,6 +69,7 @@ try {
                     if (-not $type) { $type = 'application/octet-stream' }
                     Send-Bytes $response 200 $type ([IO.File]::ReadAllBytes($full))
                 }
+                elseif ("$($request.Headers['Accept'])" -match 'text/html' -and (Test-Path "$public\404.html")) { Send-Bytes $response 404 $types['.html'] ([IO.File]::ReadAllBytes("$public\404.html")) }
                 else { Send-Json $response 404 '{"error":"not_found"}' }
             }
         }

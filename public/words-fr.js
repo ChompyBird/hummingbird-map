@@ -19,7 +19,7 @@ export const WORDS = {
 
   // The map and its layers
   "Sightings": "Observations", "Map of hummingbird sightings": "Carte des observations de colibris", "Map credits": "Crédits de la carte", "Zoom in": "Zoom avant", "Zoom out": "Zoom arrière", "Close": "Fermer",
-  "Back to the start": "Revenir à la vue de départ", "Start": "Début", "Switch to light mode": "Passer en mode clair", "Switch to dark mode": "Passer en mode sombre",
+  "Buy Avery a coffee": "Offrir un café à Avery", "Back to the start": "Revenir à la vue de départ", "Start": "Début", "Switch to light mode": "Passer en mode clair", "Switch to dark mode": "Passer en mode sombre",
   "Plain": "Simple", "Streets": "Rues", "Terrain": "Relief", "Aerial": "Satellite",
   "Put feeders out by": "Installer les abreuvoirs avant le", "Average first arrival": "Première arrivée moyenne", "Up all year": "Toute l'année", "Here all year": "Présents toute l'année",
   "February": "Février", "March 1–15": "1–15 mars", "March 16–31": "16–31 mars", "April 1–15": "1–15 avril", "April 16–30": "16–30 avril", "May": "Mai",

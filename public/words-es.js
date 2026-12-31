@@ -19,7 +19,7 @@ export const WORDS = {
 
   // The map and its layers
   "Sightings": "Avistamientos", "Map of hummingbird sightings": "Mapa de avistamientos de colibríes", "Map credits": "Créditos del mapa", "Zoom in": "Acercar", "Zoom out": "Alejar", "Close": "Cerrar",
-  "Back to the start": "Volver al inicio", "Start": "Inicio", "Switch to light mode": "Cambiar a modo claro", "Switch to dark mode": "Cambiar a modo oscuro",
+  "Buy Avery a coffee": "Invita a Avery a un café", "Back to the start": "Volver al inicio", "Start": "Inicio", "Switch to light mode": "Cambiar a modo claro", "Switch to dark mode": "Cambiar a modo oscuro",
   "Plain": "Sencillo", "Streets": "Calles", "Terrain": "Relieve", "Aerial": "Satélite",
   "Put feeders out by": "Pon los bebederos antes del", "Average first arrival": "Primera llegada promedio", "Up all year": "Todo el año", "Here all year": "Aquí todo el año",
   "February": "Febrero", "March 1–15": "1–15 de marzo", "March 16–31": "16–31 de marzo", "April 1–15": "1–15 de abril", "April 16–30": "16–30 de abril", "May": "Mayo",

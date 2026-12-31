@@ -168,6 +168,12 @@ class LanguageControl {
 }
 const languageControl = new LanguageControl();
 map.addControl(languageControl, "bottom-right");
+// The way to thank the site's maker: a cup at the end of the panel, under the species.
+{
+  const text = t("Buy Avery a coffee"), link = el("a", { className: "coffee", href: "https://buymeacoffee.com/averymcnelly", target: "_blank", rel: "noopener", title: text, ariaLabel: text });
+  link.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10.500h1.500a2.500 2.500 0 0 1 0 5H17M8 3v3M12.500 3v3"/></svg>';
+  document.querySelector("#panel footer .open-report").after(link);
+}
 for (const link of languages.querySelectorAll(".language")) {
   if (link.lang === lang) link.setAttribute("aria-current", "page");
   // The other language opens on the same view, and is kept for the next visit.
@@ -1358,6 +1364,10 @@ for (const button of document.querySelectorAll(".open-report")) button.onclick =
   $("report").showModal();
   $("report-about").focus();
 };
+if (location.search === "?report") { // the link on the About page
+  history.replaceState(history.state, "", location.pathname + location.hash);
+  document.querySelector(".open-report").click();
+}
 $("report-about").onchange = () => { $("report-ebird").hidden = $("report-about").value !== "sightings"; };
 $("report-form").onsubmit = async (e) => {
   e.preventDefault();

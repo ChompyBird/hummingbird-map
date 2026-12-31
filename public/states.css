@@ -117,6 +117,17 @@ th, td { padding: 5px 24px 5px 0; vertical-align: top; }
 .key i { border: 1px solid var(--edge); }
 .key .hatch { background: repeating-linear-gradient(135deg, var(--bare) 0 3px, var(--bare-line) 3px 4.5px); }
 .use-map { margin: 0; text-align: center; }
+.spring { margin-top: 30px; }
+.sources { margin-top: 30px; }
+.coffee { display: inline-flex; align-items: center; gap: 8px; padding: 7px 15px; border: 1px solid var(--edge); border-radius: 99px; background: var(--button); color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.coffee:hover { background: var(--wash); border-color: var(--soft); }
+.coffee svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+footer .coffee { float: right; margin: -4px 0 6px 14px; padding: 8px; }
+.spring-now { font-size: 18px; }
+.spring-key { justify-content: center; }
+.spring-list { margin-top: 14px; }
+.scroll { overflow-x: auto; }
+.spring-table { margin-top: 8px; font-size: 15px; }
 
 /* Long lists: a dozen rows, then a search and a button for the rest */
 .find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 14px 0; }

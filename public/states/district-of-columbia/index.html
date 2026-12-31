@@ -10,6 +10,9 @@
 <meta property="og:title" content="When Do Hummingbirds Arrive in Washington, DC?">
 <meta property="og:description" content="The first hummingbirds arrive in the District of Columbia around April 16 on average. See when to put out feeders and which species to expect.">
 <meta property="og:image" content="../../preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Map of the United States colored by when hummingbirds arrive, with birds of several colors">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <script>
@@ -45,6 +48,23 @@
 <ol aria-hidden="true"><li>J</li><li>F</li><li>M</li><li>A</li><li>M</li><li>J</li><li>J</li><li>A</li><li>S</li><li>O</li><li>N</li><li>D</li></ol></div>
 <p class="soft under">Feeder season through the year. Dates can vary by a week or two depending on weather.</p>
 
+<section class="card spring" id="spring" hidden>
+<h2></h2>
+<p class="spring-now"></p>
+<p class="spring-rough" hidden>These dates are good to about 10 miles, so one near a border can belong to the county next door.</p>
+<div class="months spring-years" role="group" aria-label="Year" hidden></div>
+<div class="months spring-birds" role="group" aria-label="Species" hidden></div>
+<div class="map spring-map"></div>
+<p class="key spring-key"></p>
+<div class="picked spring-picked" hidden><p class="county spring-county" aria-live="polite">Point at or tap a county for its first report.</p></div>
+<p class="use-map"><button class="spring-save" type="button" hidden>Save this map as a picture</button></p>
+<details class="spring-list"><summary>List of first reports</summary><div class="scroll"><table class="spring-table"></table></div></details>
+<details><summary>How this map works</summary>
+<p>It shows the first spring report of each species in each county, and fills in by itself as birdwatchers send reports to <a href="https://ebird.org" target="_blank" rel="noopener">eBird.org</a>. A bird can arrive before anyone reports it.</p>
+<p>Only species that normally come back to a county in spring are counted. Birds that stay all winter and strays outside their usual season are left out. The map stops on June 20, the last day of spring.</p>
+</details>
+<script type="application/json" id="spring-facts">{"code":"DC","name":"the District of Columbia","kind":["county","counties"],"birds":{"rthhum":"Ruby-throated Hummingbird"},"counties":{"District of Columbia":1},"usual":{"District of Columbia":{"rthhum":106}},"past":{}}</script>
+</section>
 
 <h2>Which hummingbirds to expect in the District of Columbia</h2>
 <ul class="birds told"><li style="--c:#d7142e"><div class="pic"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Archilochus_colubris_-flying_-male-8.jpg/500px-Archilochus_colubris_-flying_-male-8.jpg" alt="Ruby-throated Hummingbird" loading="lazy" width="320" height="320" style="object-position:50% 100%"></div><h3><svg class="mini" viewBox="0 0 64 64" aria-hidden="true"><path fill="#d7142e" d="M62 17 L47 23 C45 17 37 16 34 22 C33 24 32.5 26 31.5 28 C27 18 18 9 6 5 C7 18 14 29 26 35 C23 41 18 47 10 55 L17 54 L18 60 C27 55 36 48 41 39 C44 34 47 30 47.5 26 Z"/></svg><a class="whole" href="../../species/ruby-throated-hummingbird/">Ruby-throated Hummingbird</a></h3><p>Males have a bright red throat that can look black in poor light. Females are green above and white below, with no red.</p><p class="links"><a href="https://www.allaboutbirds.org/guide/Ruby-throated_Hummingbird" target="_blank" rel="noopener">All About Birds</a> <a href="https://ebird.org/species/rthhum" target="_blank" rel="noopener">eBird</a></p><p class="credit">Photo: <a href="https://commons.wikimedia.org/wiki/File:Archilochus_colubris_-flying_-male-8.jpg" target="_blank" rel="noopener">jeffreyw, CC BY 2.0</a></p></li></ul>
@@ -63,8 +83,8 @@
 <h2>Who has been spotted in the District of Columbia?</h2><p>The map shows recent hummingbird sightings, reported by birdwatchers and refreshed through the day.</p><a class="cta" href="../../#map=9.0/38.90/-77.01">See the sightings map</a></section>
 </div>
 </main>
-<footer><div class="wrap">
-  <p>Dates worked out from eBird data on <a href="https://doi.org/10.15468/aomfnb" target="_blank" rel="noopener">GBIF</a>.</p>
+<footer><div class="wrap"><a class="coffee" title="Buy Avery a coffee" aria-label="Buy Avery a coffee" href="https://buymeacoffee.com/averymcnelly" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10.500h1.500a2.500 2.500 0 0 1 0 5H17M8 3v3M12.500 3v3"/></svg></a>
+  <p>Dates worked out from eBird data on <a href="https://doi.org/10.15468/aomfnb" target="_blank" rel="noopener">GBIF</a>. <a href="../../about/">About this site</a></p>
   <details><summary>Where these dates come from</summary>
   <p>Feeder dates are our own calculation from the <a href="https://doi.org/10.15468/aomfnb" target="_blank" rel="noopener">eBird Observation Dataset</a>, Cornell Lab of Ornithology (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), downloaded from GBIF: GBIF.org (28 December 2026) GBIF Occurrence Download <a href="https://doi.org/10.15468/dl.6gh4sz" target="_blank" rel="noopener">https://doi.org/10.15468/dl.6gh4sz</a> and <a href="https://doi.org/10.15468/dl.7j42hk" target="_blank" rel="noopener">https://doi.org/10.15468/dl.7j42hk</a>. When to take feeders down comes from <a href="https://www.birdzilla.com/learn/when-hummingbirds-arrive-leave-by-states/" target="_blank" rel="noopener">BirdZilla</a>.</p>
   <p>This site is not affiliated with or endorsed by eBird or the Cornell Lab of Ornithology. County outlines: Natural Earth.</p>
@@ -72,5 +92,6 @@
 </div></footer>
 <script src="../../pages.js" defer></script>
 <script src="../../states.js" defer></script>
+<script type="module" src="../../spring.js"></script>
 </body>
 </html>

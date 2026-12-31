@@ -6,7 +6,7 @@
   // Private preview: only links with the right key open the site. The key is the PREVIEW_KEY secret in Cloudflare.
   // To go public, change PRIVATE to "no" and remove "run_worker_first".
   "vars": { "PRIVATE": "yes" },
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": true },
   // The database for problem reports. Its ID is not a secret.
   "d1_databases": [{ "binding": "REPORTS", "database_name": "hummingbird-reports", "database_id": "f0658105-997f-4354-918d-53b5a77825f2" }]
 }
