@@ -15,9 +15,11 @@ export function birdLinks({ code, name }) {
   return links;
 }
 
-// Species with a page of their own on this site: the ones in COMMON in tools/species-pages.js.
-const PAGES = new Set(["rthhum", "annhum", "bkchum", "rufhum", "allhum", "coshum", "brthum", "calhum", "bubhum", "brbhum", "vichum", "maghum1", "buthum", "luchum"]);
-export const birdPage = ({ code, name }) => (PAGES.has(code) ? `species/${name.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}/` : null);
+// Species with a page of their own on this site, written by tools/region-pages.js: { code: address } for each language.
+let pages = {};
+export const loadBirdPages = (lang) => fetch(`bird-pages-${lang}.json`).then((res) => (res.ok ? res.json() : {})).then((list) => { pages = list; }).catch(() => {});
+export const birdPage = (code) => pages[code];
+
 
 // The bird drawn on the map, in a 64 by 64 box.
 export const BIRD = "M62 17 L47 23 C45 17 37 16 34 22 C33 24 32.5 26 31.5 28 C27 18 18 9 6 5 C7 18 14 29 26 35 C23 41 18 47 10 55 L17 54 L18 60 C27 55 36 48 41 39 C44 34 47 30 47.5 26 Z";
@@ -47,5 +49,5 @@ export const FRAMING = {
 export const WHOLE = {
   buthum: "#ece7cf", blttra1: "#c3ad8c", boorat2: "#a5a385", braeme2: "#fff", coheme1: "#475038", empbri1: "#eee7d6", giahum3: "#788522",
   gobsta4: "#8ba28d", grcbri1: "#b4b2b1", hoapuf1: "#a7ad8b", horsun2: "#97983f", koeher1: "#808544", lotsyl1: "#77a069", plbeme1: "#a4af9d",
-  amahum1: "#a68a47", vereme1: "#34331b", ruccoq1: "#5f6732", grepuf1: "#496d1e", antman3: "#94948e", retcom1: "#444", scthum1: "#fcfefe", shisun1: "#555e44", tutpuf1: "#eceee5", vitsyl1: "#90a275", weseme1: "#c3d07a", tabher1: "#4b6825",
+  amahum1: "#a68a47", vereme1: "#34331b", ruccoq1: "#5f6732", grepuf1: "#496d1e", antman3: "#94948e", retcom1: "#444", scthum1: "#fcfefe", shisun1: "#555e44", tutpuf1: "#eceee5", vitsyl1: "#90a275", weseme1: "#c3d07a", tabher1: "#4b6825", colinc4: "#1b1411",
 };

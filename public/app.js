@@ -1,10 +1,10 @@
 import { BASES, loadStyle } from "./basemap.js";
-import { BIRD, birdLinks, birdPage, COLORS, FRAMING, WHOLE, loadPhotos } from "./birds.js";
+import { BIRD, birdLinks, birdPage, COLORS, FRAMING, WHOLE, loadBirdPages, loadPhotos } from "./birds.js";
 import { countyDates, countyMap, describe, hint, loadCounties, shortDates, STATES, zones } from "./counties.js";
 import { CORNERS, OVERLAYS, feederAdvice, inside, loadFeeders, loadLand, overlayPicture, stateAt, usualSpecies, YEAR_ROUND_COLOR } from "./feeders.js";
 import { countryPage } from "./country-links.js";
 import { homeland, lang, local, locale, num, t } from "./lang.js";
-import { closestBySpecies, findPlaces, formatDistance, loadAreas, loadTowns } from "./places.js";
+import { closestBySpecies, findPlaces, formatDistance, loadAreas, loadTowns, loadWorldTowns } from "./places.js";
 import { sampleSightings } from "./sample.js";
 import { thin } from "./thin.js";
 import { gather, UNUSUAL } from "./visitors.js";
@@ -69,6 +69,7 @@ let days = [3, 7, 14, 30].includes(Number(linked.days)) ? Number(linked.days) : 
 const linkedSpecies = (linked.species ?? "").split(",").filter((code) => species.has(code));
 if (linkedSpecies.length) for (const code of species.keys()) if (!linkedSpecies.includes(code)) hidden.add(code);
 let sample = false;
+loadBirdPages(lang);
 
 /* ---------- Map ---------- */
 
@@ -461,7 +462,7 @@ function openPopup(hits, opener) {
     const about = el("button", { type: "button", className: "zoom", textContent: t("Photo and info") });
     about.onclick = () => openBirds(s.name, [["", [[m.code, ""]]]]);
     item.append(about);
-    if (birdPage(s)) item.append(pageLink(birdPage(s), t("Month-by-month maps")));
+    item.append(...monthMaps(m.code));
     if (latest.place) {
       const here = el("button", { type: "button", className: "zoom", textContent: t("All species seen here") });
       here.onclick = () => { popup.remove(); showHotspot(latest); };
@@ -750,6 +751,13 @@ function showOnly(code) {
   map.fitBounds(box, { ...openSpace(), maxZoom: 9 });
 }
 
+// Every species again, on the map and in the list, so a search that narrowed the list ends too.
+function showAll() {
+  hidden.clear();
+  $("search").value = "";
+  refresh();
+}
+
 function ago(time) {
   const minutes = Math.max(0, Math.round((Date.now() - new Date(time)) / 60000));
   if (minutes < 2) return t("just now");
@@ -860,6 +868,13 @@ async function goToPlace(target) {
     showArea(target.box);
   } else pin.setLngLat([target.lng, target.lat]).addTo(map);
   ring.remove();
+  target.away ??= await awayFrom(target);
+  if (found !== target) return; // another search took over
+  if (target.away) {
+    drawPlace();
+    if (!target.kind) frame();
+    return;
+  }
   placeMessage(t("Finding the closest sightings…"));
   await Promise.all([loadEverywhere(), loadFeeders().then((f) => { feeders = f; }, () => {}), loadPhotos().then((p) => { photos = p; })]);
   if (found !== target) return; // another search took over
@@ -867,6 +882,40 @@ async function goToPlace(target) {
   if (found !== target) return;
   drawPlace();
   if (!target.kind) frame(closest()[0]);
+}
+
+// Where there are no hummingbirds, what to say and which birds to suggest instead. False elsewhere.
+let lookalike;
+async function awayFrom({ lat, lng, kind, code, country, ...rest }) {
+  const surely = kind === "country" ? countries.has(code) && code !== "FK" : lng > -135 && lng < -34 && lat > -50 && lat < 60 && !(lng < -88 && lat < 2);
+  if (surely) return false;
+  try {
+    const list = await import("./lookalikes.js");
+    lookalike = list.lookalike;
+    return list.awayFromHummingbirds({ lat, lng, kind, code, country }, countries) ?? false;
+  } catch { return false; }
+}
+const AWAY = {
+  away: "Hummingbirds are not native to this area. They live only in the Americas.",
+  island: "Hummingbirds are not native to these islands. They live on the mainland of the Americas and in the Caribbean.",
+  north: "Hummingbirds rarely come this far north. In the Americas they live as far up as Alaska's south coast.",
+};
+function awaySection() {
+  const { message, place, codes } = found.away, birds = codes.map((code) => lookalike(code, place));
+  const link = (href, text) => el("a", { href, target: "_blank", rel: "noopener", textContent: text });
+  const back = el("button", { type: "button", className: "wide", textContent: t("Show me where hummingbirds live") });
+  back.onclick = () => { $("place").value = ""; clearPlace(); map.fitBounds([[-128, -40], [-34, 52]], openSpace()); };
+  return [el("p", { className: "big", textContent: t(AWAY[message]) }),
+    ...(birds.length ? [el("h3", { textContent: t("The closest thing to a hummingbird here") })] : []),
+    el("ul", { className: "alike" }, ...birds.map(({ name, text, link: [site, href], photo: [src, page, author, licence], hold }) => {
+      const picture = el("span", { className: "photo" }), img = el("img", { alt: "", decoding: "async", referrerPolicy: "no-referrer", src });
+      img.style.objectPosition = hold;
+      img.onerror = () => img.remove();
+      picture.append(img);
+      return el("li", {}, picture, el("div", {}, el("h4", {}, name), el("p", { textContent: text }),
+        el("p", { className: "links" }, link(href, t("More on {site}", { site }))),
+        el("p", { className: "credit" }, `${t("Photo")}: `, link(page, `${author}, ${licence}`))));
+    })), back];
 }
 
 // Centers on the place, zoomed out just far enough to include the given sighting.
@@ -917,7 +966,7 @@ async function openBirds(title, sections, note = "") {
     refresh();
   };
   const all = el("button", { type: "button", textContent: t("Show all species"), hidden: !hidden.size });
-  all.onclick = () => { hidden.clear(); $("birds").close(); refresh(); };
+  all.onclick = () => { $("birds").close(); showAll(); };
   $("birds-body").replaceChildren(
     ...(note ? [el("p", { textContent: note })] : []),
     el("p", { className: "actions" }, filter, all),
@@ -932,7 +981,7 @@ async function openBirds(title, sections, note = "") {
         if (text) card.append(el("p", { textContent: text }));
         card.style.setProperty("--c", s.color);
         if (lang !== "en") card.append(el("p", { className: "sci", lang: "en", textContent: s.english }));
-        if (birdPage(s)) card.append(pageLink(birdPage(s), t("Month-by-month maps")));
+        card.append(...monthMaps(code));
         card.append(el("p", { className: "links" }, ...birdLinks(s).map(link)));
         if (page) card.append(el("p", { className: "credit" }, `${t("Photo")}: `, link([[author, licence].filter(Boolean).join(", "), page])));
         return card;
@@ -940,6 +989,12 @@ async function openBirds(title, sections, note = "") {
     ]));
   if (!$("birds").open) $("birds").showModal();
   $("birds-body").scrollTop = 0;
+}
+
+// A link to the species' own page, which is in English for birds of the USA only.
+function monthMaps(code) {
+  const page = birdPage(code);
+  return page ? [pageLink(page, t(page.startsWith(lang === "en" ? "species/" : `${lang}/`) ? "Month-by-month maps" : "Month-by-month maps in English"))] : [];
 }
 
 const AREA_KM = 161; // 100 miles
@@ -1034,9 +1089,7 @@ function sightingsIn({ kind, code, box: [w, s, e, n] }) {
 function areaCard(title) {
   const state = found.code?.match(/^US-(..)$/)?.[1], known = STATES[state];
   const card = [], birds = sightingsIn(found);
-  if (found.kind === "country" && found.code && !countries.has(found.code)) {
-    return [el("p", { textContent: t("Wild hummingbirds live only in the Americas, so there is nothing to show here.") })];
-  }
+
   if (birds?.length) {
     const total = birds.reduce((sum, [, count]) => sum + count, 0);
     card.push(el("h3", { textContent: t(total === 1 ? "1 sighting, last {days} days" : "{n} sightings of {kinds} species, last {days} days", { n: num(total), kinds: birds.length, days }) }),
@@ -1064,12 +1117,13 @@ function drawPlace() {
   close.onclick = () => { $("place").value = ""; clearPlace(); };
   const card = [el("div", { className: "row-head" }, el("h2", { textContent: title }), close)];
   if (rest.length) card.push(el("p", { className: "where", textContent: rest.join(", ") }));
+  if (found.away) return finishCard([...card, ...awaySection()]);
   if (found.kind === "country" || found.kind === "state") return finishCard([...card, ...areaCard(title)]);
   const advice = feeders && feederAdvice(feeders, found);
   card.push(...feederSection(), ...likelySection(advice && !advice.yearRound ? advice.species : []));
   if (hidden.size) {
     const all = el("button", { type: "button", className: "wide", textContent: t("Some species are hidden. Show all") });
-    all.onclick = () => { hidden.clear(); refresh(); };
+    all.onclick = showAll;
     card.push(all);
   }
   if (near.length) {
@@ -1141,7 +1195,7 @@ const AREA_NAMES = { US: { ...STATES, HI: "Hawaii" }, CA: Object.fromEntries(Obj
 let townList = null, offered = [], chosen = -1;
 async function readTowns() {
   if (townList) return;
-  const [file, extents] = await Promise.all([loadTowns(), loadAreas()]);
+  const [file, extents, world] = await Promise.all([loadTowns(), loadAreas(), loadWorldTowns()]);
   if (!file || townList) return;
   const describeArea = (area) => {
     const [country, part] = area.split("-"), name = countries.get(country)?.name ?? country, state = AREA_NAMES[country]?.[part];
@@ -1154,6 +1208,9 @@ async function readTowns() {
   const byArea = file.areas.map(() => []);
   file.towns.forEach(([, area, lat, lng], i) => byArea[area].push([i, lat, lng]));
   const largest = (code, [w, s, e, n]) => byArea[file.areas.indexOf(code)]?.find(([, lat, lng]) => lat >= s && lat <= n && lng >= w && lng <= e)?.[0] ?? file.towns.length;
+  // Countries without hummingbirds are looked up when chosen. Their larger towns are here too, or "Sydney" would be the one
+  // in Nova Scotia; world-towns.json says where each fits among the towns of the Americas.
+  const abroad = new Intl.DisplayNames([lang], { type: "region" }), english = new Intl.DisplayNames(["en"], { type: "region" });
   // Countries, then states and provinces, then towns, largest first, with those in the USA moved up. Counties come after
   // the bigger towns: "Wichita" is nearly always the city and not Wichita County.
   townList = [
@@ -1164,6 +1221,8 @@ async function readTowns() {
         // Cities that count as their own county are already in the list of towns.
         ...counties.filter(([name]) => !/ City$| of Columbia$/.test(name)).map(([name, ...box]) => whole("area", undefined, name, label, box, { rank: 600 + largest(code, box) / 1e6, ends }))];
     }),
+    ...(world?.countries ?? []).map((country) => ({ name: abroad.of(country), label: t("Country"), key: plain(abroad.of(country)), also: [plain(english.of(country)), ...(country === "GB" ? ["uk", "england", "great britain"] : [])], ends: [], rank: 250, lookUp: country })),
+    ...(world?.towns ?? []).map(([name, country, lat, lng, rank]) => ({ name, label: abroad.of(world.countries[country]), key: townKey(name), ends: [plain(abroad.of(world.countries[country])), plain(english.of(world.countries[country]))], rank, lat, lng, country: world.countries[country] })),
     ...file.towns.map(([name, area, lat, lng], i) => ({ name, label: areas[area].label, key: townKey(name), rank: file.areas[area].startsWith("US-") ? i / 5 : i, ends: areas[area].ends, lat, lng })),
   ].sort((a, b) => a.rank - b.rank);
 }
@@ -1174,6 +1233,9 @@ function closeSuggestions() {
   $("place").setAttribute("aria-expanded", false);
   $("place").removeAttribute("aria-activedescendant");
 }
+// "Australia" typed in full is the country and not the town in Cuba, but "Georgia" is the state first.
+const wholeName = (town, query) => Boolean(town.lookUp && (town.key === query || town.also.includes(query)));
+const countriesFirst = (list, query) => list.sort((a, b) => (b.kind === "state") - (a.kind === "state") || wholeName(b, query) - wholeName(a, query));
 async function suggest() {
   const typed = $("place").value, query = townKey(typed);
   if (query.length < 2) return closeSuggestions();
@@ -1185,9 +1247,10 @@ async function suggest() {
   for (const town of townList ?? []) {
     if (!(matches(town) || town.also?.includes(query)) || labels.has(`${town.name}, ${town.label}`)) continue;
     labels.add(`${town.name}, ${town.label}`);
-    if (found.push(town) === 6) break;
+    if (found.length < 6) found.push(town); else if (wholeName(town, query)) found[5] = town;
   }
   if (!found.length) return closeSuggestions();
+  if (found.some((town) => wholeName(town, query))) countriesFirst(found, query);
   offered = found;
   chosen = -1;
   $("place").removeAttribute("aria-activedescendant");
@@ -1200,8 +1263,14 @@ async function suggest() {
   $("suggestions").hidden = false;
   $("place").setAttribute("aria-expanded", true);
 }
-const asPlace = ({ name, label, lat, lng, kind, code, box }) => ({ name: kind === "country" ? name : `${name}, ${label}`, lat, lng, ...(kind && { kind, code, box }) });
+const asPlace = ({ name, label, lat, lng, kind, code, box, country }) => ({ name: kind === "country" ? name : `${name}, ${label}`, lat, lng, country, ...(kind && { kind, code, box }) });
 function choose(town, others) {
+  if (town.lookUp) {
+    $("place").value = town.name;
+    closeSuggestions();
+    $("place").blur();
+    return lookUp(town.name, others, town.lookUp);
+  }
   const target = asPlace(town);
   $("place").value = target.name;
   closeSuggestions();
@@ -1212,8 +1281,8 @@ function choose(town, others) {
 // Places on our own lists with exactly the name typed, best first: "Kansas" is the state, "Toronto" the city in Ontario.
 function namesakes(text) {
   const query = townKey(text), names = new Set();
-  return (townList ?? []).filter((t) => (t.key === query || t.also?.includes(query) || (query.startsWith(`${t.key} `) && t.ends.some((end) => end && query === `${t.key} ${end}`)))
-    && !names.has(asPlace(t).name) && names.add(asPlace(t).name));
+  return countriesFirst((townList ?? []).filter((t) => (t.key === query || t.also?.includes(query) || (query.startsWith(`${t.key} `) && t.ends.some((end) => end && query === `${t.key} ${end}`)))
+    && !names.has(asPlace(t).name) && names.add(asPlace(t).name)), query);
 }
 $("place").onfocus = readTowns;
 $("place").oninput = suggest;
@@ -1241,7 +1310,13 @@ $("finder-form").onsubmit = async (e) => {
   await readTowns();
   if (search !== searches) return;
   const [known, ...rest] = namesakes(text);
-  if (known) return choose(known, rest.slice(0, 5).map(asPlace));
+  if (known) return choose(known, rest.filter((town) => !town.lookUp).slice(0, 5).map(asPlace));
+  lookUp(text);
+};
+// Finds a place that is not on our lists. An island country chosen by name keeps its own code: the search says New Caledonia
+// is France, and Norfolk Island is Australia.
+async function lookUp(text, namesakes = [], country) {
+  const search = ++searches;
   clearPlace();
   placeMessage(t("Searching…"));
   loadEverywhere(); // read the saved sightings while the lookup runs
@@ -1249,12 +1324,12 @@ $("finder-form").onsubmit = async (e) => {
     const b = map.getBounds();
     const [first, ...others] = await findPlaces(text, [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
     if (search !== searches) return;
-    if (first) await goToPlace({ ...first, others });
+    if (first) await goToPlace({ ...first, ...(country && { country }), others: [...namesakes, ...others].slice(0, 5) });
     else placeMessage(t("No place found with that name. Try adding a state or country."));
   } catch {
     if (search === searches) placeMessage(t("Place search is not available right now. Try again in a minute."));
   }
-};
+}
 
 $("near-me").onclick = () => {
   const search = ++searches;
@@ -1393,7 +1468,7 @@ $("search").onkeydown = (e) => { if (e.key === "Enter" && plain(e.target.value))
 $("legend").onmouseleave = $("visitor-key").onmouseleave = () => spotlight(null);
 $("legend").addEventListener("focusout", () => spotlight(null));
 if (canHover) $("visitor-key").onmouseenter = () => spotlight("unusual", true);
-$("show-all").onclick = () => { hidden.clear(); refresh(); };
+$("show-all").onclick = showAll;
 $("hide-all").onclick = () => { for (const code of species.keys()) hidden.add(code); refresh(); };
 
 {

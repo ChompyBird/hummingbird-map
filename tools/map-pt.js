@@ -12,7 +12,7 @@ export default {
     ["Scroll down for more", "Role para ver mais"], ["More below", "Mais abaixo"], ["Map layers", "Camadas do mapa"], ["Map background", "Fundo do mapa"],
     ["Feeder dates", "Datas dos bebedouros"], ["First arrivals", "Primeiras chegadas"], ["Legend and filters", "Legenda e filtros"],
     ["Hummingbird Map", "Mapa de beija-flores"], ["Hummingbirds", "Beija-flores"], ["Help", "Ajuda"], ["Hide", "Ocultar"], ["Loading…", "Carregando…"], ["Copy a link to this exact map view", "Copiar um link para esta vista do mapa"], ["Copy link", "Copiar link"], ["More pages", "Mais páginas"],
-    ["Dates by state <small>When they arrive</small>", "No Brasil <small>Espécies e meses</small>"], ["Species guide <small>Photos and maps</small>", "Datas nos EUA <small>Em inglês</small>"],
+    ["Dates by state <small>When they arrive</small>", "No Brasil <small>Espécies e meses</small>"], ["Species guide <small>Photos and maps</small>", "Espécies <small>Fotos e mapas</small>"], ["Country pages", "Datas nos EUA (em inglês)"],
     ["Language", "Idioma"],
     ["Seen in the last", "Vistos nos últimos"], ["3 days", "3 dias"], ["7 days", "7 dias"], ["14 days", "14 dias"], ["30 days", "30 dias"],
     ["List sightings in view", "Lista de avistamentos à vista"], ["Countries <span id=\"places-summary\"></span>", "Países <span id=\"places-summary\"></span>"], ["Find a country", "Busque um país"], ["All countries", "Todos"], ["USA only", "Só os EUA"],

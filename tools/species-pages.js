@@ -70,7 +70,7 @@ function runs(months) {
   return found.join(" and ");
 }
 
-export async function speciesPages({ page, footer, slug, feeders, land, inside, species, photos, birdLinks, json }) {
+export async function speciesPages({ shared, page, footer, slug, feeders, land, inside, species, photos, birdLinks, json }) {
   const data = await json("/_build/species-months.json"), all = table(data.all), files = {}, cards = [];
   const areas = { ...land, ...feeders.outlines };
   // Which state or province each square is in.
@@ -121,6 +121,7 @@ export async function speciesPages({ page, footer, slug, feeders, land, inside, 
     const W = 960, H = Math.round((W * high) / wide), scale = W / wide, left = (w + e) / 2 - wide / 2, top = (s + n) / 2 + high / 2;
     const X = (lng) => (lng - left) * scale, Y = (lat) => (top - mercator(lat)) * scale;
     const outline = (rings) => { const p = new Path2D(); for (const ring of rings) { ring.forEach(([x, y], i) => p[i ? "lineTo" : "moveTo"](X(x), Y(y))); p.closePath(); } return p; };
+    shared.sizes[code] = [W, H];
     const shapes = Object.values(areas).map(outline);
     const canvas = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = canvas.getContext("2d");
     const layer = Object.assign(document.createElement("canvas"), { width: W, height: H }), lg = layer.getContext("2d");
@@ -158,7 +159,7 @@ export async function speciesPages({ page, footer, slug, feeders, land, inside, 
     const picture = (m, extra) => `<img src="${MONTHS[m].toLowerCase()}.webp" alt="Map of where ${esc(plural)} are seen in ${MONTHS[m]}" width="${W}" height="${H}"${extra}>`;
     const links = birdLinks(bird).map(([text, url]) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>`).join(" ");
     files[`${path}/index.html`] = page({
-      path: `${path}/index.html`, script: "species.js", title: `${name} Map: Where and When to See Them`,
+      path: `${path}/index.html`, script: "species.js", versions: shared.versions[code], title: `${name} Map: Where and When to See Them`,
       description: `Month-by-month maps of where ${plural} are seen, with the best months in each state and how to recognize one.`,
       body: (up) => `<main id="main" style="--c:${COLORS[code]}">
 ${hero({
@@ -207,6 +208,9 @@ ${hero({
     })}
 <div class="wrap">
 <ul class="birds big lift">${cards.map((c) => `<li style="--c:${COLORS[c.code]}">${framed(c.code, c.photo, "")}<h2>${mini(COLORS[c.code])}<a class="whole" href="${c.slug}/">${esc(c.name)}</a></h2><p>${esc(c.range.split(". ")[0].replace(/\.$/, ""))}.</p>${c.photo ? `<p class="credit">Photo: <a href="${esc(c.photo[1])}" target="_blank" rel="noopener">${esc(c.photo[2])}, ${esc(c.photo[3])}</a></p>` : ""}</li>`).join("")}</ul>
+<h2>Hummingbirds beyond the United States</h2>
+<p>Month-by-month maps for the birds of other countries, region by region.</p>
+${shared.regions(up)}
 ${invitation(up, "Which ones are near you?", "The map shows recent hummingbird sightings, reported by birdwatchers and refreshed through the day.", "See the sightings map")}
 </div>
 </main>

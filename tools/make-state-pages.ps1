@@ -13,11 +13,11 @@ $build = Join-Path $site '_build'   # served from the site only while this runs
 $dump = Join-Path $env:TEMP "state-pages-$PID.txt"
 $user = Join-Path $env:TEMP "state-pages-edge-$PID"
 [void][IO.Directory]::CreateDirectory($build)
-foreach ($part in 'state-pages.html', 'page-parts.js', 'insets.js', 'species-pages.js', 'country-pages.js', 'country-list.js', 'country-birds.js', 'map-local.js', 'map-es.js', 'map-pt.js', 'map-fr.js', 'species-months.json', 'country-species.json') { Copy-Item (Join-Path $PSScriptRoot $part) $build }
+foreach ($part in 'state-pages.html', 'page-parts.js', 'insets.js', 'species-pages.js', 'country-pages.js', 'region-pages.js', 'country-list.js', 'country-birds.js', 'map-local.js', 'map-es.js', 'map-pt.js', 'map-fr.js', 'species-months.json', 'country-species.json') { Copy-Item (Join-Path $PSScriptRoot $part) $build }
 try {
   $run = Start-Process $edge -PassThru -WindowStyle Hidden -RedirectStandardOutput $dump -RedirectStandardError "$dump.log" -ArgumentList '--headless=new', '--disable-gpu', '--no-first-run',
     "--user-data-dir=`"$user`"", '--virtual-time-budget=60000', '--dump-dom', "http://localhost:$Port/_build/state-pages.html$(if ($Countries) { '?countries' })"
-  if (-not $run.WaitForExit(110000)) { $run.Kill(); throw 'Edge took too long.' }
+  if (-not $run.WaitForExit(280000)) { $run.Kill(); throw 'Edge took too long.' }
   # Edge can hold on to the file for a moment after it stops.
   for ($try = 1; ; $try++) {
     try { $text = [IO.File]::ReadAllText($dump); break } catch { if ($try -ge 40) { throw }; Start-Sleep -Milliseconds 250 }
@@ -37,7 +37,7 @@ $json.MaxJsonLength = [int]::MaxValue
 $files = $json.DeserializeObject($reader.ReadToEnd())
 # Pages for 49 states (Hawaii has no wild hummingbirds), Washington DC and the list, and a picture for each of the 49.
 # Pages for 14 species, 12 maps each, and their list. Pages for the other countries, some with a map.
-if ($files.Count -lt $(if ($Countries) { 80 } else { 350 })) { throw "Expected more than $($files.Count) files." }
+if ($files.Count -lt $(if ($Countries) { 80 } else { 1900 })) { throw "Expected more than $($files.Count) files." }
 $bytes = 0
 foreach ($name in $files.Keys) {
   $file = Join-Path $site $name

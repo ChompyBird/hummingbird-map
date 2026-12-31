@@ -22,7 +22,7 @@ const slug = (name) => name.toLowerCase().replace(/'/g, "").replace(/ /g, "-");
 const between = (a, b) => a === b ? `around ${day(a)}` : `between ${day(a)} and ${day(b)}`;
 const range = (counties, key) => [Math.min(...counties.map((c) => c[key])), Math.max(...counties.map((c) => c[key]))];
 
-function page({ path, title, description, body, script = "", lang = "en", versions = null }) { // versions: { en, es, ... } folders of the same page
+function page({ path, title, description, body, script = "", lang = "en", versions = null, species }) { // versions: { en, es, ... } folders of the same page
   const up = "../".repeat(path.split("/").length - 1);
   return `<!DOCTYPE html>
 <html lang="${lang}">
@@ -50,7 +50,7 @@ ${versions ? [...Object.entries(versions), ["x-default", versions.en]].map(([cod
 <link rel="stylesheet" href="${up}states.css">
 </head>
 <body>
-${top(up, lang)}
+${top(up, lang, species)}
 ${body(up).replaceAll('src="photos/', `src="${up}photos/`)}
 <script src="${up}pages.js" defer><\/script>
 ${script ? `<script src="${up}${script}" defer><\/script>\n` : ""}</body>
@@ -144,6 +144,7 @@ const yearBar = (label, first, last, down) => `<div class="year"><div class="bar
   ? `<i class="soon" style="left:${share(first)};right:${share(366 - last)}"></i><i class="full" style="left:${share(last)};right:${share(366 - down)}"></i>` : '<i class="full" style="left:0;right:0"></i>'}<i id="today" class="today" hidden><span>Today</span></i></div>
 <ol aria-hidden="true">${[..."JFMAMJJASOND"].map((m) => `<li>${m}</li>`).join("")}</ol></div>`;
 
+const shared = { sizes: {}, versions: {} }; // between the species pages of the USA and of other countries
 const files = {}, overview = [], all = location.search !== "?countries"; // see make-state-pages.ps1 -Countries
 if (all) {
 for (const [code, name] of Object.entries(STATES)) {
@@ -342,9 +343,11 @@ ${invitation(up, "Who has been spotted near you?", "The map shows recent humming
 ${footer}`,
 });
 
-Object.assign(files, await speciesPages({ page, footer, slug, feeders, land: await loadLand(), inside, species, photos, birdLinks, json }));
+
 }
-Object.assign(files, await countryPages({ page, footer, slug, feeders, land: await loadLand(), birds, photos, json, about: ABOUT }));
+Object.assign(files, await countryPages({ page, footer, slug, feeders, land: await loadLand(), birds, photos, json, about: ABOUT, birdLinks, common: COMMON, shared, all }));
+if (all) Object.assign(files, await speciesPages({ shared, page, footer, slug, feeders, land: await loadLand(), inside, species, photos, birdLinks, json }));
+for (const path of Object.keys(files)) if (path.endsWith(".html")) files[path] = files[path].replace(/data-size="(\w+)"/g, (_, code) => `width="${shared.sizes[code][0]}" height="${shared.sizes[code][1]}"`);
 Object.assign(files, localMaps(home));
 
 // Handed over compressed, because it is a lot of text.

@@ -33,7 +33,7 @@ const NAME = ["coalesce", ["get", lang === "en" ? "name_en" : `name:${lang}`], [
 const MIN_ZOOM = { park: 6, landuse_residential: 8, label_city: 5, label_city_capital: 5, label_town: 8, label_village: 10.5, water_name_point_label: 4 };
 // Everything inside this line, drawn through open sea, is hummingbird country.
 // Hawaii, Greenland and the Galapagos fall outside it: none has hummingbirds.
-const AMERICAS = [
+export const AMERICAS = [
   [-168.95, 84], [-168.95, 65.5], [-172.3, 63.95], [-174, 61], [-179.9, 54.5], [-179.9, 50], [-150, 45], [-140, 35],
   [-118, 12], [-95, 6], [-86.5, 3], [-86.5, -10], [-85, -30], [-85, -57], [-60, -57], [-50, -50], [-40, -30], [-32, -10],
   [-30, 0], [-45, 15], [-55, 30], [-45, 45], [-48, 55], [-55, 61], [-57.5, 66], [-62, 71], [-66, 74], [-74.5, 76.5],

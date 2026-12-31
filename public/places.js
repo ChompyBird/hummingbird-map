@@ -28,9 +28,11 @@ export async function findPlaces(text, bounds) {
     const [south, north, west, east] = p.boundingbox.map(Number), box = [west, south, east, north], kind = kindOf(p, box);
     // Near matches come first, so a hamlet called Kansas beat the state whenever Bolivia was on screen: countries go
     // first, then states. "Wichita, Kansas" means the city, not Wichita County, unless a county was asked for.
-    const order = kind === "country" ? 0 : kind === "state" ? 1 : p.addresstype === "county" && !/\b(county|parish|co\.?)\b/i.test(text) ? 3 : 2;
+    // The sea around New Caledonia is listed before the island itself, so stretches of sea go last.
+    const order = p.addresstype === "maritime" ? 4 : kind === "country" ? 0 : kind === "state" ? 1 : p.addresstype === "county" && !/\b(county|parish|co\.?)\b/i.test(text) ? 3 : 2;
     const code = kind === "country" ? p.address?.country_code?.toUpperCase() : kind === "state" ? p.address?.["ISO3166-2-lvl4"] : undefined;
-    return { order, name: p.display_name, lat: Number(p.lat), lng: Number(p.lon), ...(kind && { kind, box, code }) };
+    const area = p.address?.["ISO3166-2-lvl4"] ?? "", country = p.address?.country_code?.toUpperCase();
+    return { order, name: p.display_name, lat: Number(p.lat), lng: Number(p.lon), country, ...(area === "US-HI" && { code: area }), ...(kind && { kind, box, code }) };
   }).sort((a, b) => a.order - b.order);
   remembered.set(key, found);
   return found;
@@ -45,6 +47,7 @@ const reader = (file) => {
   }).catch(() => { ready = undefined; return null; })); // searching still works without them
 };
 export const loadTowns = reader("towns.json");
+export const loadWorldTowns = reader("world-towns.json");
 export const loadAreas = reader("areas.json");
 
 const rad = Math.PI / 180;

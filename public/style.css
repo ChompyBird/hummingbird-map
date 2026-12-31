@@ -151,6 +151,16 @@ body { font: 15px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-s
 .page::after { content: " \203A"; }
 #place-result .page, #feeder-key .page { display: block; margin: 8px 0 2px; text-align: center; }
 .sighting .page { margin-top: 10px; font-size: 13px; }
+/* Birds like hummingbirds, for places without any */
+#place-result .alike { margin: 0; }
+#place-result .where + .big { margin-top: 8px; }
+.alike li { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.alike li:first-child { border-top: 0; padding-top: 4px; }
+.alike .photo { margin: 0; align-self: start; }
+.alike h4 { margin: 0 0 2px; font-size: 15px; }
+.alike .links { font-weight: 650; }
+.alike .credit { margin-top: 2px; color: var(--soft); font-size: 12px; }
+.alike .credit a { color: inherit; }
 .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0; }
 .thumbs button { padding: 0 0 4px; background: none; border: 0; font-size: 13px; font-weight: 400; line-height: 1.2; }
 .photo { position: relative; display: grid; place-items: center; aspect-ratio: 1; margin-bottom: 4px; overflow: hidden; border-radius: 12px; background: var(--wash); }

@@ -11,7 +11,8 @@ export const localMaps = (source) => Object.fromEntries([spanish, portuguese, fr
 function localMap(source, { lang, first: firstPage, text: TEXT, parts: PARTS }) {
   const page = new DOMParser().parseFromString(source, "text/html"), done = new Set(), used = new Set();
   page.querySelector("#own-language").remove(); // only the main address picks a language
-  page.querySelector("#languages .countries").remove(); // those pages are behind the first yellow button here
+  // Country pages are behind the first yellow button here, so the menu leads to the dates for the USA instead.
+  page.querySelector("#languages .countries").setAttribute("href", "states/");
   const words = new Map(TEXT), squeeze = (text) => text.replace(/\s+/g, " ").trim();
   const missing = [];
   for (const [where, html] of PARTS) {
@@ -50,6 +51,6 @@ function localMap(source, { lang, first: firstPage, text: TEXT, parts: PARTS }) 
   page.querySelector('meta[property="og:type"]').insertAdjacentHTML("beforebegin", `<meta property="og:locale" content="${lang}">\n`);
   const [first, second] = page.querySelectorAll("#explore > a");
   first.setAttribute("href", firstPage);
-  second.setAttribute("href", "states/");
+  second.setAttribute("href", `${lang}/${lang === "fr" ? "especes" : "especies"}/`);
   return `<!DOCTYPE html>\n<!-- Made from public/index.html by tools/map-local.js. Change it there, not here. -->\n${page.documentElement.outerHTML}\n`;
 }

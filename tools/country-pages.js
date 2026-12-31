@@ -9,6 +9,7 @@ import { WORDS as FRENCH } from "/words-fr.js";
 import { bird as mini, BRAND, esc, flightArt, framed, hero, ICONS, invitation, LANGUAGES, longList, shape, stateArt } from "/_build/page-parts.js";
 import { CANADIAN_CITIES, COUNTRIES, GROUPS, ISLANDS, PROVINCES, PROVINCES_FR } from "/_build/country-list.js";
 import { TOLD, TOLD_FR, TOLD_PT } from "/_build/country-birds.js";
+import { regionPages, speciesLink } from "/_build/region-pages.js";
 
 const MONTHS = {
   en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
@@ -26,6 +27,7 @@ const dayFr = (n) => { const at = new Date(2027, 0, n); return `${at.getDate() =
 const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
 // `p` is the name of the place as it reads after "in" or "de"; in Portuguese and French, { name, in, of }.
+const MONTH_MAPS = { en: "See month-by-month maps of the most common ones", es: "Ver mapas mes a mes de los más comunes", pt: "Ver mapas mês a mês dos mais comuns", fr: "Voir les cartes mois par mois des plus courants" };
 const WORDS = {
   en: {
     title: (p) => `Hummingbirds in ${p}: Species, Where to See Them and When`, h1: (p) => `Hummingbirds in ${p}: which ones, where and when`,
@@ -283,7 +285,7 @@ function label(map, towns) {
   }).join("");
 }
 
-export async function countryPages({ page, footer, slug, feeders, land, birds, photos, json, about }) {
+export async function countryPages({ page, footer, slug, feeders, land, birds, photos, json, about, birdLinks, common, shared, all }) {
   const [data, regions, towns, ...local] = await Promise.all([json("/_build/country-species.json"), json("/regions.json"), json("/towns.json"), json("/names-es.json"), json("/names-pt.json"), json("/names-fr.json")]);
   const names = { es: local[0], pt: local[1], fr: local[2] };
   const files = {}, boxes = new Map(regions.flatMap((g) => g.countries.map(([code, , box]) => [code, box])));
@@ -310,6 +312,7 @@ export async function countryPages({ page, footer, slug, feeders, land, birds, p
   const credit = (photo, word) => photo ? `<p class="credit">${word}: <a href="${esc(photo[1])}" target="_blank" rel="noopener">${esc(photo[2])}, ${esc(photo[3])}</a></p>` : "";
   const folderOf = (code, lang) => pagesOf(COUNTRIES[code])[lang];
   const made = {}; // for the lists of countries
+  const shown = {}, listing = {}; // the birds on each country's page, and all its species, for region-pages.js
 
   for (const [code, c] of Object.entries(COUNTRIES)) {
     const reports = data[code], kinds = speciesOf(reports), name = nameIn(code), own = outlineOf(code);
@@ -331,6 +334,8 @@ export async function countryPages({ page, footer, slug, feeders, land, birds, p
     const versions = pagesOf(c), langs = Object.keys(versions), pictureAt = `${versions[langs[0]]}map.webp`;
     if (map) files[pictureAt] = map.data;
     made[code] = { kinds: kinds.length, only: only.length, own };
+    listing[code] = kinds;
+    shown[code] = [...only, ...mostly, ...rest].map((s) => s.code);
 
     for (const lang of langs) {
       // Birds are also named in the other language: English, or on the English page the one spoken there.
@@ -341,7 +346,7 @@ export async function countryPages({ page, footer, slug, feeders, land, birds, p
       const cards = (list, up, home) => `<ul class="birds told">${list.map(({ code: bird }) => { const photo = photos[bird]; return `<li style="--c:${color.get(bird)}">${framed(bird, photo, name(bird, lang))}<h3>${mini(color.get(bird))}<a class="whole" href="${home}#species=${bird}&amp;in=${code}">${esc(name(bird, lang))}</a></h3>${also(bird)}<p>${esc(told(bird, lang))}</p>${credit(photo, t.photo)}</li>`; }).join("")}</ul>`;
       const near = Object.keys(COUNTRIES).filter((n) => n !== code && (lang === "fr" || COUNTRIES[n].group === c.group) && folderOf(n, lang));
       files[path] = page({
-        path, lang, versions: langs.length > 1 ? versions : null, title: t.title(p, word), description: t.description(p, kinds.length, only.length),
+        path, lang, versions: langs.length > 1 ? versions : null, species: speciesLink(code, lang), title: t.title(p, word), description: t.description(p, kinds.length, only.length),
         body: (up) => {
           const home = lang === "en" ? up : `${up}${lang}/`, here = `${home}${view(boxes.get(code))}`;
           return `<main id="main">
@@ -383,6 +388,7 @@ ${cards(rest, up, home)}
 
 <h2>${esc(t.when)}</h2>
 <p>${esc(t.whenNote)}</p>
+<p><a href="${up}${speciesLink(code, lang)}">${esc(MONTH_MAPS[lang])}</a></p>
 <p class="key"><span><i style="background:#12615c"></i>${esc(t.keys[0])}</span> <span><i style="background:#9cccbf"></i>${esc(t.keys[1])}</span></p>
 ${longList(kinds.map((s) => [`${name(s.code, lang)} ${other ? name(s.code, other) : ""}`, `<h3><a class="whole" href="${home}#species=${s.code}&amp;in=${code}">${esc(name(s.code, lang))}</a></h3>${other ? `<small lang="${other}">${esc(name(s.code, other))}</small>` : ""}${strip(s, lang)}<p>${esc(season(s, lang))}</p>`]), "", "", "seasons",
     { find: t.find, start: t.start, all: t.showAll(kinds.length), less: t.less, found: t.found, none: t.none })}
@@ -408,6 +414,11 @@ ${FOOTERS[lang] ?? footer}`;
   canadaPages();
   islandsPage();
   listPages();
+  if (all) Object.assign(files, await regionPages({
+    page, slug, everywhere, photos, json, birdLinks, birds, color, names, english, data, shown, told, season, strip, trailOf, outlineOf, common, shared, kinds: listing, months: MONTHS, footers: { en: footer, ...FOOTERS },
+    folder: (code, lang) => code === "XX" ? (lang === "en" ? "countries/caribbean-islands/" : undefined) : code === "CA" ? CANADA[lang] : folderOf(code, lang),
+    countryName: (code, lang) => { const own = COUNTRIES[code]?.[lang]?.name ?? COUNTRIES[code]?.name[{ en: 0, es: 1 }[lang]]; return own ? capital(own.replace(/^the /, "")) : new Intl.DisplayNames([lang], { type: "region" }).of(code); },
+  }));
   if (undescribed.size) throw new Error(`Describe these in country-birds.js: ${[...undescribed].join(" ")}`);
   // The map links to these pages: its list has to match.
   for (const [code, versions] of [["CA", CANADA], ...Object.entries(COUNTRIES).map(([code, c]) => [code, pagesOf(c)])]) for (const [lang, folder] of Object.entries(versions)) {
@@ -443,6 +454,8 @@ ${FOOTERS[lang] ?? footer}`;
     }, { step: 4, clip: 60 });
     files["countries/canada/map.webp"] = map.data;
     made.CA = { kinds: kinds.length, only: 0, own };
+    listing.CA = kinds;
+    shown.CA = kinds.map((s) => s.code).filter((code) => TOLD[code]);
     const earliest = provinces.reduce((a, b) => (b.first < a.first ? b : a)), latest = provinces.reduce((a, b) => (b.first > a.first ? b : a));
     const used = new Set(cells.map(([lat, lng]) => datesAt(feeders.dates, lng, lat)).filter((d) => d.shown > 0.3 && !d.yearRound).map((d) => band(d.out)));
     const say = {
@@ -482,7 +495,7 @@ ${FOOTERS[lang] ?? footer}`;
     for (const lang of ["en", "fr"]) {
       const t = WORDS[lang], s = say[lang], path = `${CANADA[lang]}index.html`, dates = ([a, b]) => a === b ? s.date(a) : `${s.date(a)} – ${s.date(b)}`;
       files[path] = page({
-        path, lang, versions: CANADA, title: s.title, description: s.description,
+        path, lang, versions: CANADA, species: speciesLink("CA", lang), title: s.title, description: s.description,
         body: (up) => {
           const home = lang === "en" ? up : `${up}${lang}/`, link = (code) => lang === "en" ? `${up}species/${slug(english.get(code))}/` : `${home}#species=${code}&amp;in=CA`;
           return `<main id="main">
@@ -537,8 +550,10 @@ ${FOOTERS[lang] ?? footer}`;
     const islands = Object.entries(ISLANDS).map(([code, name]) => ({ code, name, kinds: speciesOf(data[code], 10) })), all = new Map();
     for (const { kinds } of islands) for (const s of kinds) all.set(s.code, (all.get(s.code) ?? 0) + 1);
     const cards = [...all].sort((a, b) => b[1] - a[1]).map(([code]) => code).filter((code) => code !== "rthhum");
+    for (const { code, kinds } of islands) listing[code] ??= kinds;
+    shown.XX = cards; // the smaller islands together
     files[path] = page({
-      path, title: "Hummingbirds of the Smaller Caribbean Islands: Species by Island", description: "Which hummingbirds live on Barbados, Dominica, Guadeloupe, Martinique, Saint Lucia, Aruba, Curaçao and other Caribbean islands, with photos and how to attract them.",
+      path, species: "species/caribbean/#XX", title: "Hummingbirds of the Smaller Caribbean Islands: Species by Island", description: "Which hummingbirds live on Barbados, Dominica, Guadeloupe, Martinique, Saint Lucia, Aruba, Curaçao and other Caribbean islands, with photos and how to attract them.",
       body: (up) => `<main id="main">
 ${hero({
         trail: trailOf(up, "en", [["Countries", LIST.en], ["Smaller Caribbean islands"]]), title: "Hummingbirds of the smaller Caribbean islands",

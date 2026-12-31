@@ -12,7 +12,7 @@ export default {
     ["Scroll down for more", "Faites défiler pour la suite"], ["More below", "Suite plus bas"], ["Map layers", "Couches de la carte"], ["Map background", "Fond de carte"],
     ["Feeder dates", "Dates des abreuvoirs"], ["First arrivals", "Premières arrivées"], ["Legend and filters", "Légende et filtres"],
     ["Hummingbird Map", "Carte des colibris"], ["Hummingbirds", "Colibris"], ["Help", "Aide"], ["Hide", "Masquer"], ["Loading…", "Chargement…"], ["Copy a link to this exact map view", "Copier un lien vers cette vue de la carte"], ["Copy link", "Copier le lien"], ["More pages", "Autres pages"],
-    ["Dates by state <small>When they arrive</small>", "Par pays <small>Espèces et dates</small>"], ["Species guide <small>Photos and maps</small>", "Dates aux USA <small>En anglais</small>"],
+    ["Dates by state <small>When they arrive</small>", "Par pays <small>Espèces et dates</small>"], ["Species guide <small>Photos and maps</small>", "Espèces <small>Photos et cartes</small>"], ["Country pages", "Dates aux USA (en anglais)"],
     ["Language", "Langue"],
     ["Seen in the last", "Vus ces derniers"], ["3 days", "3 jours"], ["7 days", "7 jours"], ["14 days", "14 jours"], ["30 days", "30 jours"],
     ["List sightings in view", "Liste des observations à l'écran"], ["Countries <span id=\"places-summary\"></span>", "Pays <span id=\"places-summary\"></span>"], ["Find a country", "Chercher un pays"], ["All countries", "Tous"], ["USA only", "USA seulement"],

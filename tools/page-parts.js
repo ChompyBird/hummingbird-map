@@ -14,13 +14,15 @@ export const bird = (color) => `<svg class="mini" viewBox="0 0 64 64" aria-hidde
 // Pages in another language link to the others in it: the dates by state and the species pages are in English.
 export const BRAND = { en: "Hummingbird Map", es: "Mapa de colibríes", pt: "Mapa de beija-flores", fr: "Carte des colibris" };
 export const LANGUAGES = { en: "English", es: "Español", pt: "Português", fr: "Français" };
-const BAR = { es: ["Ir al contenido", "Principal", "paises", "Países", "Abrir el mapa"], pt: ["Ir para o conteúdo", "Principal", "brasil", "Brasil", "Abrir o mapa"], fr: ["Aller au contenu", "Principal", "pays", "Pays", "Ouvrir la carte"] };
-export const top = (up, lang = "en") => BAR[lang] ? `<a class="skip" href="#main">${BAR[lang][0]}</a>
+const BAR = { es: ["Ir al contenido", "Principal", "paises", "Países", "Abrir el mapa", "Especies"], pt: ["Ir para o conteúdo", "Principal", "brasil", "Brasil", "Abrir o mapa", "Espécies"], fr: ["Aller au contenu", "Principal", "pays", "Pays", "Ouvrir la carte", "Espèces"] };
+// `species` is where its Species link goes: a page about a country links to the birds of its region.
+export const SPECIES = { en: "species/", es: "es/especies/", pt: "pt/especies/", fr: "fr/especes/" };
+export const top = (up, lang = "en", species = SPECIES[lang]) => BAR[lang] ? `<a class="skip" href="#main">${BAR[lang][0]}</a>
 <header class="top"><div class="wrap"><a class="brand" href="${up}${lang}/">${BRAND[lang]}</a>
-<nav aria-label="${BAR[lang][1]}"><a href="${up}${lang}/${BAR[lang][2]}/">${BAR[lang][3]}</a></nav>
+<nav aria-label="${BAR[lang][1]}"><a href="${up}${lang}/${BAR[lang][2]}/">${BAR[lang][3]}</a><a href="${up}${species}">${BAR[lang][5]}</a></nav>
 <a class="cta small" href="${up}${lang}/">${BAR[lang][4]}</a></div></header>` : `<a class="skip" href="#main">Skip to the page</a>
 <header class="top"><div class="wrap"><a class="brand" href="${up}">Hummingbird Map</a>
-<nav aria-label="Main"><a href="${up}states/">Dates<span> by state</span></a><a href="${up}species/">Species</a><a href="${up}countries/">Countries</a></nav>
+<nav aria-label="Main"><a href="${up}states/">Dates<span> by state</span></a><a href="${up}${species}">Species</a><a href="${up}countries/">Countries</a></nav>
 <a class="cta small" href="${up}">Open the map</a></div></header>`;
 
 // "Hummingbird Map / Dates by state / Kansas"

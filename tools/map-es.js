@@ -12,7 +12,7 @@ export default {
   ["Scroll down for more", "Bajar para ver más"], ["More below", "Hay más abajo"], ["Map layers", "Capas del mapa"], ["Map background", "Fondo del mapa"],
   ["Feeder dates", "Fechas para bebederos"], ["First arrivals", "Primeras llegadas"], ["Legend and filters", "Leyenda y filtros"],
   ["Hummingbird Map", "Mapa de colibríes"], ["Hummingbirds", "Colibríes"], ["Help", "Ayuda"], ["Hide", "Ocultar"], ["Loading…", "Cargando…"], ["Copy a link to this exact map view", "Copiar un enlace a esta vista del mapa"], ["Copy link", "Copiar enlace"], ["More pages", "Más páginas"],
-  ["Dates by state <small>When they arrive</small>", "Por país <small>Especies y meses</small>"], ["Species guide <small>Photos and maps</small>", "Fechas EE. UU. <small>En inglés</small>"],
+  ["Dates by state <small>When they arrive</small>", "Por país <small>Especies y meses</small>"], ["Species guide <small>Photos and maps</small>", "Especies <small>Fotos y mapas</small>"], ["Country pages", "Fechas en EE. UU. (en inglés)"],
   ["Language", "Idioma"],
   ["Seen in the last", "Vistos en los últimos"], ["3 days", "3 días"], ["7 days", "7 días"], ["14 days", "14 días"], ["30 days", "30 días"],
   ["List sightings in view", "Lista de avistamientos a la vista"], ["Countries <span id=\"places-summary\"></span>", "Países <span id=\"places-summary\"></span>"], ["Find a country", "Busca un país"], ["All countries", "Todos"], ["USA only", "Solo EE. UU."],
